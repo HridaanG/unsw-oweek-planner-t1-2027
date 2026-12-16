@@ -3,13 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>UNSW O-Week Schedule Planner</title>
-  <!-- Load Google Fonts: Inter & JetBrains Mono for tabular times -->
+  <title>UNSW O-Week Schedule Planner v2 (Term 1 2027)</title>
+  <!-- Load Google Fonts: Inter, JetBrains Mono, EB Garamond & Crimson Pro for publication-grade typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <!-- Load Computer Modern Serif Webfont for authentic LaTeX typesetting preview -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/aaaakshat/cm-web-fonts@latest/fonts.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <!-- Load Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -19,7 +17,7 @@
           fontFamily: {
             sans: ['Inter', 'sans-serif'],
             mono: ['JetBrains Mono', 'monospace'],
-            latex: ['"Computer Modern Serif"', '"Latin Modern Roman"', 'CMU Serif', 'Georgia', 'serif'],
+            latex: ['"EB Garamond"', '"Crimson Pro"', 'Georgia', 'serif'],
           },
           colors: {
             paper: '#FAF9F6',
@@ -33,55 +31,98 @@
     };
   </script>
   <style>
-    /* Authentic LaTeX Booktabs & Print Stylesheet */
+    /* Publication-grade LaTeX Booktabs & Print Typography */
     .latex-sheet {
-      font-family: "Computer Modern Serif", "Latin Modern Roman", "CMU Serif", Georgia, "Times New Roman", serif;
-      color: #111111;
-      line-height: 1.45;
-      font-size: 10.5pt;
+      font-family: "EB Garamond", "Crimson Pro", Georgia, "Times New Roman", serif;
+      color: #141210;
+      line-height: 1.42;
+      font-size: 11pt;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .latex-sheet.compact-mode {
+      font-size: 9.75pt;
+      line-height: 1.3;
     }
     .latex-booktabs {
       width: 100%;
       border-collapse: collapse;
-      border-top: 1.6pt solid #111111;
-      border-bottom: 1.6pt solid #111111;
-      margin-top: 0.5rem;
+      border-top: 1.8pt solid #141210;
+      border-bottom: 1.8pt solid #141210;
+      margin-top: 0.45rem;
       margin-bottom: 1.35rem;
-      font-size: 9.75pt;
+      font-size: 10.25pt;
+    }
+    .latex-sheet.compact-mode .latex-booktabs {
+      font-size: 9.15pt;
+      margin-bottom: 0.95rem;
     }
     .latex-booktabs thead th {
-      border-bottom: 0.85pt solid #111111;
-      padding: 5px 8px;
+      border-bottom: 0.9pt solid #141210;
+      padding: 6px 8px;
       text-align: left;
       font-weight: 700;
-      color: #111111;
+      color: #141210;
+      background-color: #F7F5F0;
+    }
+    .latex-sheet.compact-mode .latex-booktabs thead th {
+      padding: 4px 6px;
     }
     .latex-booktabs tbody td {
-      padding: 4.5px 8px;
+      padding: 6px 8px;
       vertical-align: top;
-      border: none;
+      border-bottom: 0.35pt solid #E6E2D8;
+    }
+    .latex-sheet.compact-mode .latex-booktabs tbody td {
+      padding: 3.5px 6px;
+    }
+    .latex-booktabs tbody tr:last-child td {
+      border-bottom: none;
     }
     .latex-booktabs tbody tr {
       break-inside: avoid;
       page-break-inside: avoid;
     }
+    .latex-row-clash {
+      background-color: #FFF4F4 !important;
+    }
+    .latex-row-clash td:first-child {
+      border-left: 3pt solid #BE123C !important;
+    }
     .latex-section-heading {
       break-after: avoid;
       page-break-after: avoid;
+    }
+    .latex-clash-box {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .latex-link {
+      color: #141210;
+      text-decoration: underline;
+      text-decoration-color: #B45309;
+      text-decoration-thickness: 0.75pt;
+      text-underline-offset: 2px;
+    }
+    .latex-link:hover {
+      color: #92400E;
+      text-decoration-color: #141210;
     }
 
     @media print {
       @page {
         size: A4 portrait;
-        margin: 16mm 16mm 16mm 16mm;
+        margin: 14mm 15mm 15mm 15mm;
       }
       body {
         background: #ffffff !important;
         margin: 0 !important;
         padding: 0 !important;
+        overflow: visible !important;
       }
       #app-shell,
       #toast,
+      #url-modal,
       #latex-modal-backdrop,
       #latex-modal-toolbar {
         display: none !important;
@@ -118,6 +159,7 @@
         border: none !important;
         width: 100% !important;
         max-width: none !important;
+        min-height: 0 !important;
         padding: 0 !important;
         margin: 0 !important;
       }
@@ -138,36 +180,48 @@
   <div id="app-shell" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
 
     <!-- Header Section -->
-    <header class="mb-6 sm:mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-borderWarm pb-6">
+    <header class="mb-6 sm:mb-8 flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-borderWarm pb-6">
       <div>
         <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-amber-100/80 border border-amber-300/70 text-amber-900 text-xs font-semibold tracking-wide uppercase mb-2.5">
           <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-          8 – 12 February • Interactive Timetable
+          Term 1 2027 • 8 – 12 February • Interactive Timetable
         </div>
         <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-ink">
-          UNSW O-Week Schedule Planner
+          UNSW O-Week Schedule Planner <span class="text-xs font-mono font-semibold align-middle ml-1.5 px-2 py-0.5 rounded-md bg-stone-900 text-amber-300">v2</span>
         </h1>
         <p class="text-stone-600 text-sm sm:text-base mt-1">
-          Strike off (<span class="font-semibold text-stone-800">✕</span>) events you’re skipping or done with, or <span class="font-semibold text-stone-800">Delete</span> them completely to curate your week.
+          Click any event title to open its official UNSW page, resolve real-time schedule clashes with <span class="font-semibold text-stone-800">✕</span> or <span class="font-semibold text-stone-800">Delete</span>, and export a publication-grade LaTeX PDF.
         </p>
       </div>
 
-      <!-- Live Counters Pill Bar -->
-      <div class="flex flex-wrap items-center gap-2 sm:gap-3 bg-white border border-borderWarm rounded-xl px-4 py-2.5 shadow-xs">
-        <div class="flex items-center gap-1.5 pr-3 border-r border-borderWarm">
+      <!-- Live Counters & Clickable Clash Pill Bar -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-2.5 bg-white border border-borderWarm rounded-xl px-3.5 py-2.5 shadow-xs self-start lg:self-auto">
+        <div class="flex items-center gap-1.5 pr-2.5 border-r border-borderWarm">
           <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-          <span class="text-xs text-stone-500 font-medium">Remaining:</span>
+          <span class="text-xs text-stone-500 font-medium">Active:</span>
           <span id="count-remaining" class="text-sm font-bold font-mono text-ink">108</span>
         </div>
-        <div class="flex items-center gap-1.5 pr-3 border-r border-borderWarm">
+
+        <button
+          id="clash-filter-pill"
+          type="button"
+          title="Click to filter only clashing events"
+          class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition cursor-pointer bg-rose-50 border-rose-200 text-rose-800 hover:bg-rose-100"
+        >
+          <span id="clash-pill-dot" class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+          <span id="count-clashes" class="text-xs font-bold font-mono">0 Clashes</span>
+        </button>
+
+        <div class="flex items-center gap-1.5 pl-1 pr-2.5 border-r border-borderWarm">
           <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-          <span class="text-xs text-stone-500 font-medium">Struck Off:</span>
+          <span class="text-xs text-stone-500 font-medium">Struck:</span>
           <span id="count-struck" class="text-sm font-bold font-mono text-amber-700">0</span>
         </div>
+
         <div class="flex items-center gap-1.5">
-          <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+          <span class="w-2 h-2 rounded-full bg-stone-400"></span>
           <span class="text-xs text-stone-500 font-medium">Deleted:</span>
-          <span id="count-deleted" class="text-sm font-bold font-mono text-rose-700">0</span>
+          <span id="count-deleted" class="text-sm font-bold font-mono text-stone-700">0</span>
         </div>
       </div>
     </header>
@@ -184,31 +238,38 @@
           <input
             id="search-input"
             type="text"
-            placeholder="Search events, faculties, or buildings (e.g. Clancy, Library, AI)..."
+            placeholder="Search events, faculties, buildings, or clash IDs (e.g. MON-C1)..."
             class="w-full pl-10 pr-9 py-2 text-sm bg-paper border border-borderWarm rounded-xl text-ink placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-400/60 focus:border-amber-500 transition"
           />
           <button
             id="clear-search-btn"
             type="button"
             title="Clear search"
-            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 p-1 rounded-md"
+            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 p-1 rounded-md cursor-pointer"
           >
             ✕
           </button>
         </div>
 
-        <!-- Utility Toggles & Buttons -->
+        <!-- Utility Toggles & Action Buttons -->
         <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+          <!-- Clashes Only Toggle -->
+          <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-borderWarm bg-paper hover:bg-stone-100/80 cursor-pointer select-none text-xs sm:text-sm font-medium text-stone-700 transition">
+            <input id="only-clashes-checkbox" type="checkbox" class="rounded border-stone-300 text-rose-600 focus:ring-rose-500 w-4 h-4 cursor-pointer" />
+            <span>Clashes only</span>
+          </label>
+
           <!-- Hide Struck-Off Toggle -->
           <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-borderWarm bg-paper hover:bg-stone-100/80 cursor-pointer select-none text-xs sm:text-sm font-medium text-stone-700 transition">
             <input id="hide-struck-checkbox" type="checkbox" class="rounded border-stone-300 text-amber-600 focus:ring-amber-500 w-4 h-4 cursor-pointer" />
-            <span>Hide struck-off</span>
+            <span>Hide struck</span>
           </label>
 
-          <!-- Restore All Button -->
+          <!-- Restore All / Reset Button -->
           <button
             id="restore-all-btn"
             type="button"
+            title="Restore all deleted and struck-off events"
             class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-borderWarm bg-white hover:bg-stone-100 active:scale-[0.99] text-xs sm:text-sm font-medium text-stone-700 transition cursor-pointer"
           >
             <svg class="w-4 h-4 text-stone-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -221,12 +282,12 @@
           <button
             id="export-json-btn"
             type="button"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-borderWarm bg-white hover:bg-stone-100 active:scale-[0.99] text-stone-800 text-xs sm:text-sm font-medium shadow-2xs transition cursor-pointer"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-borderWarm bg-white hover:bg-stone-100 active:scale-[0.99] text-stone-800 text-xs sm:text-sm font-medium shadow-2xs transition cursor-pointer"
           >
             <svg class="w-4 h-4 text-stone-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
             </svg>
-            <span>Export JSON</span>
+            <span>JSON</span>
           </button>
 
           <!-- Export LaTeX PDF Button -->
@@ -244,25 +305,37 @@
       </div>
 
       <!-- Day Filter Tabs -->
-      <nav aria-label="Day Filter Tabs" class="mt-3.5 pt-3 border-t border-borderWarm flex items-center gap-1.5 overflow-x-auto pb-1">
-        <button data-day="ALL" class="day-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap cursor-pointer bg-amber-400 text-stone-950 shadow-2xs">
-          All Days
-        </button>
-        <button data-day="Monday, 8 February" class="day-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap cursor-pointer text-stone-600 hover:bg-stone-100">
-          Mon 8 Feb
-        </button>
-        <button data-day="Tuesday, 9 February" class="day-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap cursor-pointer text-stone-600 hover:bg-stone-100">
-          Tue 9 Feb
-        </button>
-        <button data-day="Wednesday, 10 February" class="day-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap cursor-pointer text-stone-600 hover:bg-stone-100">
-          Wed 10 Feb
-        </button>
-        <button data-day="Thursday, 11 February" class="day-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap cursor-pointer text-stone-600 hover:bg-stone-100">
-          Thu 11 Feb
-        </button>
-        <button data-day="Friday, 12 February" class="day-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap cursor-pointer text-stone-600 hover:bg-stone-100">
-          Fri 12 Feb
-        </button>
+      <nav aria-label="Day Filter Tabs" class="mt-3.5 pt-3 border-t border-borderWarm flex items-center justify-between gap-2 overflow-x-auto pb-1">
+        <div class="flex items-center gap-1.5">
+          <button data-day="ALL" class="day-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap cursor-pointer bg-amber-400 text-stone-950 shadow-2xs">
+            All Days
+          </button>
+          <button data-day="Monday, 8 February" class="day-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap cursor-pointer text-stone-600 hover:bg-stone-100">
+            Mon 8 Feb
+          </button>
+          <button data-day="Tuesday, 9 February" class="day-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap cursor-pointer text-stone-600 hover:bg-stone-100">
+            Tue 9 Feb
+          </button>
+          <button data-day="Wednesday, 10 February" class="day-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap cursor-pointer text-stone-600 hover:bg-stone-100">
+            Wed 10 Feb
+          </button>
+          <button data-day="Thursday, 11 February" class="day-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap cursor-pointer text-stone-600 hover:bg-stone-100">
+            Thu 11 Feb
+          </button>
+          <button data-day="Friday, 12 February" class="day-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap cursor-pointer text-stone-600 hover:bg-stone-100">
+            Fri 12 Feb
+          </button>
+        </div>
+
+        <a
+          href="https://www.unsw.edu.au/student/getting-started/orientation/events"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="hidden md:inline-flex items-center gap-1 text-xs font-medium text-stone-500 hover:text-amber-800 whitespace-nowrap transition"
+        >
+          <span>Official UNSW O-Week Portal</span>
+          <span>↗</span>
+        </a>
       </nav>
     </section>
 
@@ -278,27 +351,83 @@
       </div>
       <h3 class="text-base font-semibold text-ink">No matching events in view</h3>
       <p class="text-sm text-stone-500 mt-1 max-w-md mx-auto">
-        Try clearing your search filter, unchecking "Hide struck-off", or clicking "Restore All" to bring back deleted events.
+        Try clearing your search filter, turning off "Clashes only", unchecking "Hide struck", or clicking "Restore All".
       </p>
       <button
         id="empty-reset-btn"
         type="button"
         class="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 text-sm font-semibold transition cursor-pointer"
       >
-        Reset Filters &amp; View
+        Reset Filters &amp; Restore All
       </button>
     </div>
 
     <!-- Footer -->
     <footer class="mt-12 pt-6 border-t border-borderWarm text-center text-xs text-stone-500">
-      Changes are saved automatically to your browser’s local storage.
+      UNSW Term 1 2027 Orientation Week Planner • Strike-offs, deletions, and custom event links are saved automatically in your browser.
     </footer>
   </div>
 
-  <!-- LaTeX Typeset Document Preview Modal -->
+  <!-- Inline Event URL Customizer Modal -->
+  <div id="url-modal" role="dialog" aria-modal="true" aria-labelledby="url-modal-title" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div id="url-modal-backdrop" class="fixed inset-0 bg-stone-950/60 backdrop-blur-xs"></div>
+    <div class="relative z-10 w-full max-w-lg bg-white border border-borderWarm rounded-2xl shadow-2xl p-5 sm:p-6">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-amber-700">Direct Event Hyperlink</span>
+          <h3 id="url-modal-title" class="text-base sm:text-lg font-bold text-ink mt-0.5 leading-snug">
+            Edit Event Link
+          </h3>
+        </div>
+        <button id="close-url-modal-btn" type="button" class="text-stone-400 hover:text-stone-700 p-1 rounded-lg cursor-pointer">✕</button>
+      </div>
+
+      <p id="url-modal-event-name" class="text-xs text-stone-600 mt-2 bg-paper border border-borderWarm rounded-lg px-3 py-2 font-medium"></p>
+
+      <div class="mt-4">
+        <label for="url-modal-input" class="block text-xs font-semibold text-stone-700 mb-1.5">
+          Destination URL (opens on click &amp; embedded in PDF / .tex)
+        </label>
+        <input
+          id="url-modal-input"
+          type="url"
+          placeholder="https://www.unsw.edu.au/..."
+          class="w-full px-3.5 py-2.5 text-xs sm:text-sm font-mono bg-paper border border-borderWarm rounded-xl text-ink focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-500"
+        />
+      </div>
+
+      <div class="mt-5 flex flex-wrap items-center justify-between gap-2">
+        <button
+          id="reset-url-btn"
+          type="button"
+          class="px-3 py-2 rounded-xl border border-borderWarm bg-paper hover:bg-stone-100 text-xs font-medium text-stone-700 transition cursor-pointer"
+        >
+          Reset to Default Section Link
+        </button>
+        <div class="flex items-center gap-2">
+          <button
+            id="cancel-url-btn"
+            type="button"
+            class="px-3.5 py-2 rounded-xl border border-borderWarm bg-white hover:bg-stone-100 text-xs font-medium text-stone-700 transition cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            id="save-url-btn"
+            type="button"
+            class="px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-semibold transition cursor-pointer"
+          >
+            Save Link
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Publication-Grade LaTeX Document Preview Modal -->
   <div id="latex-modal" role="dialog" aria-modal="true" aria-labelledby="latex-modal-title" class="hidden fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-5">
     <!-- Backdrop -->
-    <div id="latex-modal-backdrop" class="fixed inset-0 bg-stone-950/65 backdrop-blur-xs transition-opacity"></div>
+    <div id="latex-modal-backdrop" class="fixed inset-0 bg-stone-950/70 backdrop-blur-xs transition-opacity"></div>
 
     <!-- Modal Dialog Container -->
     <div id="latex-modal-dialog" class="relative z-10 w-full max-w-5xl max-h-[94vh] bg-stone-200 border border-stone-300 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
@@ -308,7 +437,7 @@
         <div class="flex items-center gap-2.5">
           <span class="px-2 py-0.5 rounded bg-amber-400 text-stone-950 font-mono text-xs font-bold">\LaTeX</span>
           <h2 id="latex-modal-title" class="text-sm sm:text-base font-semibold tracking-tight">
-            Typeset Schedule Preview
+            Publication Itinerary Preview
           </h2>
           <span id="latex-event-badge" class="hidden sm:inline-block text-xs font-mono text-stone-300 bg-stone-800 px-2.5 py-0.5 rounded-full border border-stone-700">
             0 events
@@ -316,10 +445,22 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
-          <!-- Include/Exclude Struck-Off Events Toggle -->
-          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-750 border border-stone-700 text-xs font-medium text-stone-200 cursor-pointer select-none transition">
+          <!-- Show Clash Diagnostic Box Toggle -->
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-750 border border-stone-700 text-xs font-medium text-stone-200 cursor-pointer select-none transition">
+            <input id="latex-show-clashes" type="checkbox" checked class="rounded border-stone-500 text-amber-400 focus:ring-amber-400 w-3.5 h-3.5 cursor-pointer" />
+            <span>Clash diagnostic</span>
+          </label>
+
+          <!-- Compact Print Layout Toggle -->
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-750 border border-stone-700 text-xs font-medium text-stone-200 cursor-pointer select-none transition">
+            <input id="latex-compact-layout" type="checkbox" class="rounded border-stone-500 text-amber-400 focus:ring-amber-400 w-3.5 h-3.5 cursor-pointer" />
+            <span>Compact</span>
+          </label>
+
+          <!-- Include Struck-Off Events Toggle -->
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-750 border border-stone-700 text-xs font-medium text-stone-200 cursor-pointer select-none transition">
             <input id="latex-include-struck" type="checkbox" class="rounded border-stone-500 text-amber-400 focus:ring-amber-400 w-3.5 h-3.5 cursor-pointer" />
-            <span>Include struck-off events</span>
+            <span>Include struck</span>
           </label>
 
           <!-- Download .tex Source Button -->
@@ -361,7 +502,7 @@
 
       <!-- Scrollable A4 Paper Preview Area -->
       <div id="latex-scroll-area" class="flex-1 overflow-y-auto p-4 sm:p-8 bg-stone-200/90">
-        <article id="latex-document-sheet" class="latex-sheet bg-white mx-auto w-full max-w-[210mm] min-h-[297mm] px-6 py-8 sm:px-[18mm] sm:py-[16mm] shadow-xl border border-stone-300">
+        <article id="latex-document-sheet" class="latex-sheet bg-white mx-auto w-full max-w-[210mm] min-h-[297mm] px-6 py-8 sm:px-[16mm] sm:py-[15mm] shadow-xl border border-stone-300">
           <!-- Populated dynamically by renderLatexPreview() -->
         </article>
       </div>
@@ -369,8 +510,23 @@
   </div>
 
   <script>
-    // Complete dataset of all 108 UNSW O-Week events
-    const EVENTS_DATA = [
+    const UNSW_BASE_URL = "https://www.unsw.edu.au/student/getting-started/orientation/events";
+
+    const DAY_SECTION_HASH = {
+      "Monday, 8 February": "dayone",
+      "Tuesday, 9 February": "daytwo",
+      "Wednesday, 10 February": "daythree",
+      "Thursday, 11 February": "dayfour",
+      "Friday, 12 February": "dayfive"
+    };
+
+    function buildDefaultEventUrl(dateStr, eventTitle) {
+      const hash = DAY_SECTION_HASH[dateStr] || "dayone";
+      return `${UNSW_BASE_URL}#${hash}:~:text=${encodeURIComponent(eventTitle)}`;
+    }
+
+    // Complete verbatim dataset of all 108 UNSW Term 1 2027 Orientation Week events
+    const RAW_EVENTS = [
       {"id": 1, "date": "Monday, 8 February", "event": "Welcome to Country Ceremony", "time": "9am - 9.45am", "location": "Eleonora Kopalinsky Lawn"},
       {"id": 2, "date": "Monday, 8 February", "event": "Prepping for Success Fair", "time": "10am - 2pm", "location": "Sir John Clancy Auditorium"},
       {"id": 3, "date": "Monday, 8 February", "event": "New Student Welcome", "time": "Session 1: 10.30am - 12pm; Session 2: 12.30pm - 2pm", "location": "Sir John Clancy Auditorium & online"},
@@ -481,26 +637,268 @@
       {"id": 108, "date": "Friday, 12 February", "event": "Getting started with your first assignment", "time": "11am - 12pm", "location": "Online"}
     ];
 
+    const EVENTS_DATA = RAW_EVENTS.map(ev => ({
+      ...ev,
+      url: buildDefaultEventUrl(ev.date, ev.event)
+    }));
+
     const ORDERED_DAYS = [
-      { key: "Monday, 8 February", shortDay: "MON", dayNum: "8", month: "FEB" },
-      { key: "Tuesday, 9 February", shortDay: "TUE", dayNum: "9", month: "FEB" },
-      { key: "Wednesday, 10 February", shortDay: "WED", dayNum: "10", month: "FEB" },
-      { key: "Thursday, 11 February", shortDay: "THU", dayNum: "11", month: "FEB" },
-      { key: "Friday, 12 February", shortDay: "FRI", dayNum: "12", month: "FEB" }
+      { key: "Monday, 8 February", shortDay: "MON", dayNum: "8", month: "FEB", yearLabel: "Monday, 8 February 2027" },
+      { key: "Tuesday, 9 February", shortDay: "TUE", dayNum: "9", month: "FEB", yearLabel: "Tuesday, 9 February 2027" },
+      { key: "Wednesday, 10 February", shortDay: "WED", dayNum: "10", month: "FEB", yearLabel: "Wednesday, 10 February 2027" },
+      { key: "Thursday, 11 February", shortDay: "THU", dayNum: "11", month: "FEB", yearLabel: "Thursday, 11 February 2027" },
+      { key: "Friday, 12 February", shortDay: "FRI", dayNum: "12", month: "FEB", yearLabel: "Friday, 12 February 2027" }
     ];
 
-    const STORAGE_KEY = "unsw_oweek_planner_state_v1";
+    const STORAGE_KEY = "unsw_oweek_planner_v2_state";
 
-    // App State
+    // Application State
     let state = {
       struckIds: new Set(),
       deletedIds: new Set(),
+      customUrls: {}, // { [id]: string }
       selectedDay: "ALL",
       searchQuery: "",
-      hideStruck: false
+      hideStruck: false,
+      onlyClashes: false
     };
 
-    // Load persisted state safely
+    let editingUrlEventId = null;
+
+    // =========================================================================
+    // 1. TIME PARSING & REAL-TIME CLASH DETECTION ENGINE
+    // =========================================================================
+
+    function parseClockToken(token, fallbackMeridiem = null) {
+      const clean = token.trim().toLowerCase();
+      const match = clean.match(/^(\d{1,2})(?:[.:](\d{2}))?\s*(am|pm)?$/);
+      if (!match) return null;
+      let hours = parseInt(match[1], 10);
+      const mins = match[2] ? parseInt(match[2], 10) : 0;
+      const meridiem = match[3] || fallbackMeridiem;
+
+      if (meridiem === "pm" && hours < 12) hours += 12;
+      if (meridiem === "am" && hours === 12) hours = 0;
+
+      return hours * 60 + mins;
+    }
+
+    // Parse any event time string into an array of [startMinutes, endMinutes] intervals
+    function parseTimeIntervals(timeStr) {
+      // Handle Chinese string: "上午11:00至下午12:45"
+      if (timeStr.includes("上午") || timeStr.includes("下午")) {
+        const cnMatch = timeStr.match(/(上午|下午)(\d{1,2}):(\d{2})至(上午|下午)(\d{1,2}):(\d{2})/);
+        if (cnMatch) {
+          let h1 = parseInt(cnMatch[2], 10);
+          const m1 = parseInt(cnMatch[3], 10);
+          if (cnMatch[1] === "下午" && h1 < 12) h1 += 12;
+
+          let h2 = parseInt(cnMatch[5], 10);
+          const m2 = parseInt(cnMatch[6], 10);
+          if (cnMatch[4] === "下午" && h2 < 12) h2 += 12;
+
+          return [[h1 * 60 + m1, h2 * 60 + m2]];
+        }
+      }
+
+      // Strip parenthetical notes like "(doors open at 5.45pm)" and session prefixes
+      const stripped = timeStr
+        .replace(/\([^)]*\)/g, "")
+        .replace(/session\s*\d+\s*:\s*/gi, "");
+
+      const segments = stripped.split(";").map(s => s.trim()).filter(Boolean);
+      const intervals = [];
+
+      segments.forEach(seg => {
+        const parts = seg.split(/\s*[-–—]\s*/);
+        if (parts.length !== 2) return;
+        const endMatch = parts[1].trim().toLowerCase().match(/(am|pm)$/);
+        const endMeridiem = endMatch ? endMatch[1] : null;
+        const startMins = parseClockToken(parts[0], endMeridiem);
+        const endMins = parseClockToken(parts[1], null);
+        if (startMins !== null && endMins !== null && endMins > startMins) {
+          intervals.push([startMins, endMins]);
+        }
+      });
+
+      return intervals;
+    }
+
+    // Format minutes from midnight to readable "10:30am"
+    function formatMinutes(totalMins) {
+      let h24 = Math.floor(totalMins / 60);
+      const mins = totalMins % 60;
+      const meridiem = h24 >= 12 ? "pm" : "am";
+      let h12 = h24 % 12;
+      if (h12 === 0) h12 = 12;
+      return mins === 0
+        ? `${h12}${meridiem}`
+        : `${h12}:${String(mins).padStart(2, "0")}${meridiem}`;
+    }
+
+    function formatOverlapWindow(startMins, endMins) {
+      return `${formatMinutes(startMins)} – ${formatMinutes(endMins)}`;
+    }
+
+    // Pre-parse intervals once for all 108 events
+    const EVENT_INTERVALS_MAP = new Map();
+    EVENTS_DATA.forEach(ev => {
+      EVENT_INTERVALS_MAP.set(ev.id, parseTimeIntervals(ev.time));
+    });
+
+    // Compute real-time clashes across active events (or optionally including struck events)
+    function computeClashAnalysis(includeStruck = false) {
+      const eventClashInfo = new Map(); // id -> { clusterIds: [], conflictsWith: [{ id, event, time, overlap }] }
+      const clustersByDay = new Map(); // dayKey -> Array<{ clusterId, number, dayKey, events: [], windowStart, windowEnd, windowLabel }>
+      let totalClashingEvents = 0;
+      let totalClusters = 0;
+
+      ORDERED_DAYS.forEach(dayObj => {
+        const activeDayEvents = EVENTS_DATA.filter(ev => {
+          if (ev.date !== dayObj.key) return false;
+          if (state.deletedIds.has(ev.id)) return false;
+          if (!includeStruck && state.struckIds.has(ev.id)) return false;
+          return true;
+        });
+
+        // Build adjacency list of overlapping events on this day
+        const adj = new Map();
+        const pairOverlaps = new Map(); // "minId:maxId" -> [overlapStart, overlapEnd]
+
+        activeDayEvents.forEach(ev => adj.set(ev.id, new Set()));
+
+        for (let i = 0; i < activeDayEvents.length; i++) {
+          const evA = activeDayEvents[i];
+          const intsA = EVENT_INTERVALS_MAP.get(evA.id) || [];
+
+          for (let j = i + 1; j < activeDayEvents.length; j++) {
+            const evB = activeDayEvents[j];
+            const intsB = EVENT_INTERVALS_MAP.get(evB.id) || [];
+
+            let overlapStart = Infinity;
+            let overlapEnd = -Infinity;
+            let overlaps = false;
+
+            for (const [sA, eA] of intsA) {
+              for (const [sB, eB] of intsB) {
+                const start = Math.max(sA, sB);
+                const end = Math.min(eA, eB);
+                if (start < end) {
+                  overlaps = true;
+                  if (start < overlapStart) overlapStart = start;
+                  if (end > overlapEnd) overlapEnd = end;
+                }
+              }
+            }
+
+            if (overlaps) {
+              adj.get(evA.id).add(evB.id);
+              adj.get(evB.id).add(evA.id);
+              const pairKey = `${evA.id}:${evB.id}`;
+              pairOverlaps.set(pairKey, [overlapStart, overlapEnd]);
+            }
+          }
+        }
+
+        // Find connected components (clash clusters)
+        const visited = new Set();
+        const dayClusters = [];
+
+        activeDayEvents.forEach(ev => {
+          if (visited.has(ev.id)) return;
+          const neighbors = adj.get(ev.id);
+          if (!neighbors || neighbors.size === 0) return;
+
+          // BFS to gather connected clash cluster
+          const compIds = [];
+          const queue = [ev.id];
+          visited.add(ev.id);
+
+          while (queue.length > 0) {
+            const currId = queue.shift();
+            compIds.push(currId);
+            for (const nextId of adj.get(currId)) {
+              if (!visited.has(nextId)) {
+                visited.add(nextId);
+                queue.push(nextId);
+              }
+            }
+          }
+
+          compIds.sort((a, b) => a - b);
+          const clusterNumber = dayClusters.length + 1;
+          const clusterId = `${dayObj.shortDay}-C${clusterNumber}`;
+
+          // Compute overall overlap span inside cluster
+          let cStart = Infinity;
+          let cEnd = -Infinity;
+          for (let x = 0; x < compIds.length; x++) {
+            for (let y = x + 1; y < compIds.length; y++) {
+              const span = pairOverlaps.get(`${compIds[x]}:${compIds[y]}`);
+              if (span) {
+                if (span[0] < cStart) cStart = span[0];
+                if (span[1] > cEnd) cEnd = span[1];
+              }
+            }
+          }
+
+          const clusterEvents = compIds.map(id => EVENTS_DATA.find(e => e.id === id));
+
+          dayClusters.push({
+            clusterId,
+            clusterNumber,
+            dayKey: dayObj.key,
+            shortDay: dayObj.shortDay,
+            events: clusterEvents,
+            windowStart: cStart,
+            windowEnd: cEnd,
+            windowLabel: formatOverlapWindow(cStart, cEnd)
+          });
+
+          // Populate per-event clash metadata
+          compIds.forEach(id => {
+            totalClashingEvents++;
+            const directNeighborIds = Array.from(adj.get(id)).sort((a, b) => a - b);
+            const conflictsWith = directNeighborIds.map(otherId => {
+              const otherEv = EVENTS_DATA.find(e => e.id === otherId);
+              const pairKey = id < otherId ? `${id}:${otherId}` : `${otherId}:${id}`;
+              const span = pairOverlaps.get(pairKey);
+              return {
+                id: otherId,
+                event: otherEv.event,
+                time: otherEv.time,
+                overlap: span ? formatOverlapWindow(span[0], span[1]) : ""
+              };
+            });
+
+            eventClashInfo.set(id, {
+              clusterId,
+              clusterNumber,
+              conflictsWith
+            });
+          });
+        });
+
+        clustersByDay.set(dayObj.key, dayClusters);
+        totalClusters += dayClusters.length;
+      });
+
+      return {
+        eventClashInfo,
+        clustersByDay,
+        totalClashingEvents,
+        totalClusters
+      };
+    }
+
+    // =========================================================================
+    // 2. PERSISTENCE & HELPER UTILITIES
+    // =========================================================================
+
+    function getEventUrl(ev) {
+      return state.customUrls[ev.id] || ev.url;
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -508,6 +906,7 @@
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed.struckIds)) state.struckIds = new Set(parsed.struckIds);
           if (Array.isArray(parsed.deletedIds)) state.deletedIds = new Set(parsed.deletedIds);
+          if (parsed.customUrls && typeof parsed.customUrls === "object") state.customUrls = parsed.customUrls;
           if (typeof parsed.hideStruck === "boolean") state.hideStruck = parsed.hideStruck;
         }
       } catch (err) {
@@ -515,12 +914,12 @@
       }
     }
 
-    // Save state safely
     function saveState() {
       try {
         const payload = {
           struckIds: Array.from(state.struckIds),
           deletedIds: Array.from(state.deletedIds),
+          customUrls: state.customUrls,
           hideStruck: state.hideStruck
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
@@ -529,7 +928,6 @@
       }
     }
 
-    // Toast notification helper
     let toastTimer = null;
     function showToast(message, icon = "✓") {
       const toast = document.getElementById("toast");
@@ -547,7 +945,6 @@
       }, 2400);
     }
 
-    // Escape HTML to avoid XSS
     function escapeHTML(str) {
       return String(str)
         .replace(/&/g, "&amp;")
@@ -556,11 +953,13 @@
         .replace(/"/g, "&quot;");
     }
 
-    // Update top counters
-    function updateCounters() {
+    // =========================================================================
+    // 3. MAIN SCHEDULE TABLE RENDERING & INTERACTIONS
+    // =========================================================================
+
+    function updateCounters(clashData) {
       const total = EVENTS_DATA.length;
       const deletedCount = state.deletedIds.size;
-      // Count struck events that are NOT deleted
       let struckCount = 0;
       state.struckIds.forEach(id => {
         if (!state.deletedIds.has(id)) struckCount++;
@@ -570,9 +969,27 @@
       document.getElementById("count-remaining").textContent = remainingCount;
       document.getElementById("count-struck").textContent = struckCount;
       document.getElementById("count-deleted").textContent = deletedCount;
+
+      const clashPill = document.getElementById("clash-filter-pill");
+      const clashDot = document.getElementById("clash-pill-dot");
+      const clashLabel = document.getElementById("count-clashes");
+      const nClashes = clashData.totalClashingEvents;
+
+      clashLabel.textContent = `${nClashes} ${nClashes === 1 ? "Clash" : "Clashes"}`;
+
+      if (nClashes > 0) {
+        clashPill.className = state.onlyClashes
+          ? "flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition cursor-pointer bg-rose-600 border-rose-700 text-white shadow-2xs"
+          : "flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition cursor-pointer bg-rose-50 border-rose-200 text-rose-800 hover:bg-rose-100";
+        clashDot.className = state.onlyClashes
+          ? "w-2 h-2 rounded-full bg-white"
+          : "w-2 h-2 rounded-full bg-rose-500 animate-pulse";
+      } else {
+        clashPill.className = "flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition cursor-pointer bg-emerald-50 border-emerald-200 text-emerald-800";
+        clashDot.className = "w-2 h-2 rounded-full bg-emerald-500";
+      }
     }
 
-    // Toggle strike-off state
     function toggleStrike(id) {
       if (state.struckIds.has(id)) {
         state.struckIds.delete(id);
@@ -583,10 +1000,9 @@
       render();
     }
 
-    // Delete event with fade-out transition
     function deleteEvent(id, rowEl) {
       if (rowEl) {
-        rowEl.style.transition = "opacity 220ms ease, transform 220ms ease, background-color 220ms ease";
+        rowEl.style.transition = "opacity 210ms ease, transform 210ms ease, background-color 210ms ease";
         rowEl.style.opacity = "0";
         rowEl.style.transform = "translateX(8px)";
         rowEl.style.backgroundColor = "#FFF1F2";
@@ -596,19 +1012,18 @@
         state.struckIds.delete(id);
         saveState();
         render();
-        showToast("Event removed from schedule", "🗑");
-      }, 210);
+        showToast("Event removed from view", "🗑");
+      }, 200);
     }
 
-    // Render the tabular calendar
     function render() {
-      updateCounters();
+      const clashData = computeClashAnalysis(false);
+      updateCounters(clashData);
 
       const container = document.getElementById("schedule-container");
       const emptyState = document.getElementById("empty-state");
       const query = state.searchQuery.trim().toLowerCase();
 
-      // Determine which days to display
       const daysToRender = state.selectedDay === "ALL"
         ? ORDERED_DAYS
         : ORDERED_DAYS.filter(d => d.key === state.selectedDay);
@@ -622,8 +1037,13 @@
           if (state.deletedIds.has(ev.id)) return false;
           const isStruck = state.struckIds.has(ev.id);
           if (state.hideStruck && isStruck) return false;
+
+          const evClash = clashData.eventClashInfo.get(ev.id);
+          if (state.onlyClashes && !evClash) return false;
+
           if (query) {
-            const hay = `${ev.event} ${ev.location} ${ev.time}`.toLowerCase();
+            const clashTag = evClash ? evClash.clusterId.toLowerCase() : "";
+            const hay = `${ev.event} ${ev.location} ${ev.time} ${clashTag}`.toLowerCase();
             if (!hay.includes(query)) return false;
           }
           return true;
@@ -632,28 +1052,81 @@
         if (dayEvents.length === 0) return;
         totalVisibleRows += dayEvents.length;
 
+        const dayClusters = clashData.clustersByDay.get(dayObj.key) || [];
+        const dayClashCount = dayEvents.filter(ev => clashData.eventClashInfo.has(ev.id)).length;
+
         const rowsHtml = dayEvents.map(ev => {
           const isStruck = state.struckIds.has(ev.id);
           const isOnline = ev.location.toLowerCase().includes("online");
+          const evClash = clashData.eventClashInfo.get(ev.id);
+          const hasClash = !isStruck && Boolean(evClash);
+          const eventUrl = getEventUrl(ev);
+          const isCustomUrl = Boolean(state.customUrls[ev.id]);
 
-          const rowClasses = isStruck
-            ? "bg-stone-100/85 text-stone-400 opacity-70"
-            : "bg-white hover:bg-amber-50/40 text-ink";
+          let rowClasses = "bg-white hover:bg-amber-50/40 text-ink";
+          if (isStruck) {
+            rowClasses = "bg-stone-100/85 text-stone-400 opacity-70";
+          } else if (hasClash) {
+            rowClasses = "bg-rose-50/45 hover:bg-rose-50/80 text-ink border-l-4 border-l-rose-500";
+          }
 
           const textStrikeClass = isStruck ? "line-through decoration-stone-400 decoration-2" : "";
+
+          // Conflict sub-caption for clashing rows
+          let clashBannerHtml = "";
+          if (hasClash && evClash) {
+            const previewNames = evClash.conflictsWith.slice(0, 3).map(c => c.event).join("; ");
+            const extraCount = evClash.conflictsWith.length - 3;
+            const extraSuffix = extraCount > 0 ? ` (+${extraCount} more)` : "";
+            clashBannerHtml = `
+              <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-rose-700">
+                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-100 border border-rose-300 text-rose-900 font-mono text-[10px] font-bold">
+                  ⚠ CLASH ${escapeHTML(evClash.clusterId)}
+                </span>
+                <span class="leading-snug">
+                  Overlaps with <strong class="font-semibold">${escapeHTML(previewNames)}${escapeHTML(extraSuffix)}</strong>
+                </span>
+              </div>
+            `;
+          }
 
           return `
             <tr data-id="${ev.id}" class="border-b border-borderWarm last:border-b-0 transition-colors duration-150 ${rowClasses}">
               <!-- Time Column -->
-              <td class="py-3.5 px-4 sm:px-5 align-top font-mono text-xs sm:text-[13px] whitespace-nowrap sm:w-56 ${isStruck ? 'text-stone-400 line-through' : 'text-stone-700 font-medium'}">
+              <td class="py-3.5 px-4 sm:px-5 align-top font-mono text-xs sm:text-[13px] sm:w-52 ${isStruck ? 'text-stone-400 line-through' : hasClash ? 'text-rose-900 font-semibold' : 'text-stone-700 font-medium'}">
                 <div class="whitespace-normal leading-snug">${escapeHTML(ev.time)}</div>
               </td>
 
-              <!-- Event Title Column -->
+              <!-- Event Title Hyperlink & Clash Info Column -->
               <td class="py-3.5 px-4 align-top">
-                <div class="text-sm sm:text-[15px] font-semibold leading-snug ${textStrikeClass}">
-                  ${escapeHTML(ev.event)}
+                <div class="flex items-start gap-1.5">
+                  <a
+                    href="${escapeHTML(eventUrl)}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Open official UNSW event details (${escapeHTML(eventUrl)})"
+                    class="group inline-flex items-baseline gap-1 text-sm sm:text-[15px] font-semibold leading-snug hover:text-amber-800 underline decoration-amber-400/70 decoration-1 underline-offset-2 hover:decoration-amber-700 transition ${textStrikeClass}"
+                  >
+                    <span>${escapeHTML(ev.event)}</span>
+                    <span class="text-xs font-normal text-amber-700 opacity-75 group-hover:opacity-100 group-hover:translate-x-0.5 transition-transform shrink-0">↗</span>
+                  </a>
+                  <button
+                    type="button"
+                    data-action="edit-url"
+                    data-id="${ev.id}"
+                    title="${isCustomUrl ? 'Custom link set — click to edit' : 'Customize event hyperlink'}"
+                    class="mt-0.5 p-1 rounded-md text-[11px] leading-none transition cursor-pointer shrink-0 ${
+                      isCustomUrl
+                        ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                        : 'text-stone-400 hover:text-stone-700 hover:bg-stone-100'
+                    }"
+                  >
+                    🔗
+                  </button>
                 </div>
+
+                ${clashBannerHtml}
+
                 <!-- Mobile-only Location Pill -->
                 <div class="mt-1.5 md:hidden">
                   <span class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-md border ${
@@ -669,7 +1142,7 @@
               </td>
 
               <!-- Desktop Location Column -->
-              <td class="hidden md:table-cell py-3.5 px-4 align-top w-72">
+              <td class="hidden md:table-cell py-3.5 px-4 align-top w-64">
                 <span class="inline-flex items-center text-xs font-medium px-2.5 py-1 rounded-lg border leading-snug ${
                   isStruck
                     ? 'bg-stone-100 border-stone-200 text-stone-400 line-through'
@@ -717,20 +1190,30 @@
           `;
         }).join("");
 
+        const dayClashBadge = dayClashCount > 0
+          ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-200">
+               ⚠ ${dayClashCount} clashing (${dayClusters.length} ${dayClusters.length === 1 ? 'group' : 'groups'})
+             </span>`
+          : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+               ✓ No clashes
+             </span>`;
+
         htmlChunks.push(`
           <section class="bg-white border border-borderWarm rounded-2xl overflow-hidden shadow-xs">
             <!-- Calendar Day Block Header -->
-            <div class="bg-gradient-to-r from-amber-100/80 via-amber-50/70 to-white border-b border-borderWarm px-4 sm:px-5 py-3.5 flex items-center justify-between gap-4">
+            <div class="bg-gradient-to-r from-amber-100/80 via-amber-50/70 to-white border-b border-borderWarm px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
               <div class="flex items-center gap-3.5">
-                <!-- Mini Calendar Date Leaf -->
                 <div class="w-11 h-11 rounded-xl bg-amber-400 border border-amber-500/40 shadow-2xs flex flex-col items-center justify-center leading-none shrink-0">
                   <span class="text-[10px] font-bold tracking-wider text-stone-900 uppercase">${dayObj.shortDay}</span>
                   <span class="text-base font-extrabold text-stone-950 mt-0.5">${dayObj.dayNum}</span>
                 </div>
                 <div>
-                  <h2 class="text-base sm:text-lg font-bold text-ink tracking-tight">${dayObj.key}</h2>
-                  <p class="text-xs text-stone-500 font-medium">${dayEvents.length} ${dayEvents.length === 1 ? 'event' : 'events'} scheduled</p>
+                  <h2 class="text-base sm:text-lg font-bold text-ink tracking-tight">${dayObj.yearLabel}</h2>
+                  <p class="text-xs text-stone-500 font-medium">${dayEvents.length} ${dayEvents.length === 1 ? 'event' : 'events'} shown</p>
                 </div>
+              </div>
+              <div>
+                ${dayClashBadge}
               </div>
             </div>
 
@@ -740,7 +1223,7 @@
                 <thead>
                   <tr class="bg-paper/80 border-b border-borderWarm text-[11px] font-semibold uppercase tracking-wider text-stone-500">
                     <th class="py-2.5 px-4 sm:px-5">Time</th>
-                    <th class="py-2.5 px-4">Event</th>
+                    <th class="py-2.5 px-4">Event &amp; Page Link</th>
                     <th class="hidden md:table-cell py-2.5 px-4">Location</th>
                     <th class="py-2.5 px-4 sm:px-5 text-right">Actions</th>
                   </tr>
@@ -763,11 +1246,25 @@
       }
     }
 
-    // Export active (non-deleted, non-struck-off) events as JSON
+    // =========================================================================
+    // 4. EXPORT ACTIVE JSON & INLINE URL MODAL
+    // =========================================================================
+
     function exportActiveJSON() {
+      const clashData = computeClashAnalysis(false);
       const activeEvents = EVENTS_DATA
         .filter(ev => !state.deletedIds.has(ev.id) && !state.struckIds.has(ev.id))
-        .map(({ date, event, time, location }) => ({ date, event, time, location }));
+        .map(ev => {
+          const evClash = clashData.eventClashInfo.get(ev.id);
+          return {
+            date: ev.date,
+            event: ev.event,
+            time: ev.time,
+            location: ev.location,
+            url: getEventUrl(ev),
+            clashGroup: evClash ? evClash.clusterId : null
+          };
+        });
 
       const jsonStr = JSON.stringify(activeEvents, null, 2);
       const blob = new Blob([jsonStr], { type: "application/json" });
@@ -775,7 +1272,7 @@
 
       const a = document.createElement("a");
       a.href = url;
-      a.download = "my_unsw_oweek_schedule.json";
+      a.download = "unsw_oweek_2027_schedule.json";
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -784,7 +1281,25 @@
       showToast(`Exported ${activeEvents.length} active events to JSON`, "↓");
     }
 
-    // Retrieve events for LaTeX preview/export based on struck-off toggle
+    function openUrlEditor(eventId) {
+      const ev = EVENTS_DATA.find(e => e.id === eventId);
+      if (!ev) return;
+      editingUrlEventId = eventId;
+      document.getElementById("url-modal-event-name").textContent = `${ev.date} • ${ev.time} — ${ev.event}`;
+      document.getElementById("url-modal-input").value = getEventUrl(ev);
+      document.getElementById("url-modal").classList.remove("hidden");
+      document.getElementById("url-modal-input").focus();
+    }
+
+    function closeUrlEditor() {
+      editingUrlEventId = null;
+      document.getElementById("url-modal").classList.add("hidden");
+    }
+
+    // =========================================================================
+    // 5. PUBLICATION-GRADE LATEX PDF PREVIEW & .TEX GENERATOR
+    // =========================================================================
+
     function getLatexSelectedEvents(includeStruck) {
       return EVENTS_DATA.filter(ev => {
         if (state.deletedIds.has(ev.id)) return false;
@@ -793,7 +1308,6 @@
       });
     }
 
-    // Escape special characters for valid .tex compilation
     function escapeLaTeX(str) {
       return String(str)
         .replace(/\\/g, "\\textbackslash{}")
@@ -808,14 +1322,25 @@
         .replace(/\^/g, "\\textasciicircum{}");
     }
 
-    // Render authentic Computer Modern / Booktabs LaTeX document inside the preview modal
+    function escapeLaTeXUrl(urlStr) {
+      return String(urlStr)
+        .replace(/%/g, "\\%")
+        .replace(/#/g, "\\#")
+        .replace(/&/g, "\\&");
+    }
+
     function renderLatexPreview() {
       const includeStruck = document.getElementById("latex-include-struck").checked;
+      const showClashes = document.getElementById("latex-show-clashes").checked;
+      const compactLayout = document.getElementById("latex-compact-layout").checked;
+
       const selectedEvents = getLatexSelectedEvents(includeStruck);
+      const clashData = computeClashAnalysis(includeStruck);
       const sheetEl = document.getElementById("latex-document-sheet");
       const badgeEl = document.getElementById("latex-event-badge");
 
-      badgeEl.textContent = `${selectedEvents.length} ${selectedEvents.length === 1 ? "event" : "events"}`;
+      sheetEl.classList.toggle("compact-mode", compactLayout);
+      badgeEl.textContent = `${selectedEvents.length} events • ${clashData.totalClashingEvents} clashing`;
 
       const todayLabel = new Date().toLocaleDateString("en-AU", {
         day: "numeric",
@@ -823,6 +1348,59 @@
         year: "numeric"
       });
 
+      // Build Structured Clash Diagnostic Section
+      let clashDiagnosticHtml = "";
+      if (showClashes) {
+        if (clashData.totalClusters > 0) {
+          let clusterItemsHtml = "";
+          ORDERED_DAYS.forEach(dayObj => {
+            const clusters = clashData.clustersByDay.get(dayObj.key) || [];
+            clusters.forEach(cl => {
+              const eventLinksHtml = cl.events.map(ev => {
+                const url = getEventUrl(ev);
+                return `<a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer" class="latex-link" style="font-weight: 600;">${escapeHTML(ev.event)} &#8599;</a> <span style="font-family: 'JetBrains Mono', monospace; font-size: 8.5pt; color: #57534E;">(${escapeHTML(ev.time)})</span>`;
+              }).join(" <span style='color:#BE123C; font-weight:700;'>&times;</span> ");
+
+              clusterItemsHtml += `
+                <div style="padding: 5px 0; border-bottom: 0.4pt dashed #FECDD3;">
+                  <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px;">
+                    <span style="font-weight: 700; color: #881337; font-size: 9.75pt;">
+                      <span style="font-family: 'JetBrains Mono', monospace; font-size: 8.25pt; background: #FFE4E6; border: 0.5pt solid #FDA4AF; padding: 1px 5px; border-radius: 3px; margin-right: 5px;">${escapeHTML(cl.clusterId)}</span>
+                      ${escapeHTML(dayObj.key)} &mdash; Clash #${cl.clusterNumber}
+                    </span>
+                    <span style="font-family: 'JetBrains Mono', monospace; font-size: 8.5pt; color: #9F1239; font-weight: 600;">
+                      Overlap: ${escapeHTML(cl.windowLabel)}
+                    </span>
+                  </div>
+                  <div style="margin-top: 2px; font-size: 9.5pt; color: #1C1917;">
+                    ${eventLinksHtml}
+                  </div>
+                </div>
+              `;
+            });
+          });
+
+          clashDiagnosticHtml = `
+            <aside class="latex-clash-box" style="margin: 0.9rem 0 1.25rem 0; border: 0.8pt solid #FDA4AF; border-left: 3.5pt solid #BE123C; background-color: #FFF7F8; padding: 10px 13px;">
+              <div style="display: flex; justify-content: space-between; align-items: baseline; border-bottom: 0.6pt solid #FECDD3; padding-bottom: 4px; margin-bottom: 4px;">
+                <strong style="font-size: 10.5pt; color: #881337; letter-spacing: 0.01em;">
+                  &#9888; Schedule Clash Diagnostic (${clashData.totalClusters} ${clashData.totalClusters === 1 ? 'Conflict Group' : 'Conflict Groups'} &bull; ${clashData.totalClashingEvents} Sessions)
+                </strong>
+                <span style="font-size: 8.5pt; color: #9F1239; font-style: italic;">Click any session to inspect details</span>
+              </div>
+              ${clusterItemsHtml}
+            </aside>
+          `;
+        } else {
+          clashDiagnosticHtml = `
+            <aside class="latex-clash-box" style="margin: 0.9rem 0 1.25rem 0; border: 0.75pt solid #A7F3D0; border-left: 3.5pt solid #059669; background-color: #F3FBF7; padding: 8px 13px; font-size: 9.75pt; color: #065F46;">
+              <strong>&#10003; Schedule Verified:</strong> Zero overlapping sessions detected across your selected itinerary.
+            </aside>
+          `;
+        }
+      }
+
+      // Build Daily Sections & Booktabs Tables
       let sectionsHtml = "";
       let sectionNumber = 0;
 
@@ -831,34 +1409,66 @@
         if (dayEvents.length === 0) return;
         sectionNumber++;
 
+        const dayClashCount = dayEvents.filter(ev => clashData.eventClashInfo.has(ev.id)).length;
+        const dayClashTag = dayClashCount > 0
+          ? `<span style="font-family: 'JetBrains Mono', monospace; font-size: 8pt; font-weight: 600; color: #9F1239; background: #FFE4E6; border: 0.5pt solid #FDA4AF; padding: 1px 6px; border-radius: 3px; margin-left: 8px;">${dayClashCount} CLASHING</span>`
+          : "";
+
         const rowsHtml = dayEvents.map(ev => {
           const isStruck = state.struckIds.has(ev.id);
+          const evClash = clashData.eventClashInfo.get(ev.id);
+          const hasClash = Boolean(evClash);
+          const eventUrl = getEventUrl(ev);
+
+          const rowClass = hasClash ? 'class="latex-row-clash"' : "";
           const strikeStyle = isStruck ? 'style="text-decoration: line-through; color: #666666;"' : "";
           const boxChar = isStruck ? "&#9746;" : "&#9744;";
 
+          let clashCellHtml = `<span style="color: #78716C; font-size: 8.75pt;">&mdash;</span>`;
+          if (hasClash && evClash) {
+            const conflictNames = evClash.conflictsWith.map(c => c.event).join("; ");
+            clashCellHtml = `
+              <div style="font-family: 'JetBrains Mono', monospace; font-size: 7.75pt; font-weight: 700; color: #9F1239;">
+                [${escapeHTML(evClash.clusterId)}]
+              </div>
+              <div style="font-size: 8.5pt; color: #881337; line-height: 1.25; margin-top: 1px;">
+                Conflicts with: ${escapeHTML(conflictNames)}
+              </div>
+            `;
+          }
+
           return `
-            <tr ${strikeStyle}>
-              <td style="width: 26px; text-align: center;">${boxChar}</td>
-              <td style="width: 155px; font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 8.75pt;">${escapeHTML(ev.time)}</td>
-              <td style="font-weight: 600;">${escapeHTML(ev.event)}</td>
-              <td style="width: 215px;">${escapeHTML(ev.location)}</td>
+            <tr ${rowClass} ${strikeStyle}>
+              <td style="width: 24px; text-align: center;">${boxChar}</td>
+              <td style="width: 132px; font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 8.5pt; color: ${hasClash ? '#881337' : '#292524'};">${escapeHTML(ev.time)}</td>
+              <td>
+                <a href="${escapeHTML(eventUrl)}" target="_blank" rel="noopener noreferrer" class="latex-link" style="font-weight: 700;">
+                  ${escapeHTML(ev.event)} <span style="font-size: 8pt; color: #B45309;">&#8599;</span>
+                </a>
+              </td>
+              <td style="width: 165px; color: #292524;">${escapeHTML(ev.location)}</td>
+              <td style="width: 165px;">${clashCellHtml}</td>
             </tr>
           `;
         }).join("");
 
         sectionsHtml += `
-          <section style="margin-top: 1.25rem;">
-            <h2 class="latex-section-heading" style="font-size: 12.5pt; font-weight: 700; margin: 0 0 0.35rem 0; color: #111111;">
-              ${sectionNumber}&emsp;${escapeHTML(dayObj.key)}
-              <span style="font-weight: 400; font-size: 9.5pt; color: #444444;">(${dayEvents.length} ${dayEvents.length === 1 ? "session" : "sessions"})</span>
+          <section style="margin-top: 1.15rem;">
+            <h2 class="latex-section-heading" style="font-size: 13pt; font-weight: 700; margin: 0 0 0.3rem 0; color: #141210; display: flex; align-items: baseline; justify-content: space-between;">
+              <span>
+                ${sectionNumber}.&ensp;${escapeHTML(dayObj.yearLabel)}
+                <span style="font-weight: 400; font-size: 9.75pt; color: #57534E; margin-left: 4px;">(${dayEvents.length} ${dayEvents.length === 1 ? "session" : "sessions"})</span>
+                ${dayClashTag}
+              </span>
             </h2>
             <table class="latex-booktabs">
               <thead>
                 <tr>
-                  <th style="width: 26px; text-align: center;">&#10003;</th>
-                  <th style="width: 155px;">Time</th>
-                  <th>Session / Event</th>
-                  <th style="width: 215px;">Location</th>
+                  <th style="width: 24px; text-align: center;">&#10003;</th>
+                  <th style="width: 132px;">Time</th>
+                  <th>Event &amp; Direct Link</th>
+                  <th style="width: 165px;">Venue</th>
+                  <th style="width: 165px;">Notes / Clash</th>
                 </tr>
               </thead>
               <tbody>
@@ -871,79 +1481,108 @@
 
       if (selectedEvents.length === 0) {
         sectionsHtml = `
-          <div style="text-align: center; padding: 3rem 1rem; border-top: 1pt solid #111111; border-bottom: 1pt solid #111111; margin-top: 2rem;">
+          <div style="text-align: center; padding: 3rem 1rem; border-top: 1.2pt solid #141210; border-bottom: 1.2pt solid #141210; margin-top: 1.75rem;">
             <p style="font-style: italic; color: #444444; margin: 0;">
-              No events currently selected. Restore events or enable "Include struck-off events" above.
+              No events currently selected. Restore events in the planner or enable "Include struck" above.
             </p>
           </div>
         `;
       }
 
       sheetEl.innerHTML = `
-        <header style="text-align: center; margin-bottom: 1.35rem;">
-          <div style="font-size: 9.5pt; letter-spacing: 0.08em; text-transform: uppercase; color: #333333; margin-bottom: 0.35rem;">
-            University of New South Wales &bull; Orientation Week
+        <header style="text-align: center; margin-bottom: 1rem;">
+          <div style="border-top: 2pt solid #141210; border-bottom: 0.75pt solid #D97706; height: 4px; margin-bottom: 0.85rem;"></div>
+          <div style="font-size: 8.75pt; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #92400E; margin-bottom: 0.3rem;">
+            The University of New South Wales &bull; Term 1 2027 Orientation
           </div>
-          <h1 style="font-size: 18pt; font-weight: 700; margin: 0 0 0.35rem 0; letter-spacing: -0.01em; color: #000000;">
-            UNSW O-Week Personal Schedule
+          <h1 style="font-size: 20pt; font-weight: 700; margin: 0 0 0.3rem 0; letter-spacing: -0.01em; color: #141210;">
+            UNSW O-Week Personal Itinerary
           </h1>
-          <div style="font-size: 10pt; color: #222222;">
-            Monday, 8 February &ndash; Friday, 12 February &bull; Compiled ${escapeHTML(todayLabel)}
+          <div style="font-size: 10pt; color: #44403C; margin-bottom: 0.75rem;">
+            Monday, 8 February &ndash; Friday, 12 February 2027 &bull; Compiled ${escapeHTML(todayLabel)}
           </div>
-          <div style="margin: 0.85rem auto 0 auto; border-top: 1.4pt solid #111111; border-bottom: 0.5pt solid #111111; height: 3px;"></div>
+          <div style="border-top: 0.6pt solid #D6D3D1; border-bottom: 1.5pt solid #141210; padding: 5px 8px; background-color: #FAF9F6; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 9pt; color: #292524;">
+            <span><strong>Selected:</strong> ${selectedEvents.length} sessions</span>
+            <span><strong>Clashes:</strong> ${clashData.totalClashingEvents} sessions (${clashData.totalClusters} groups)</span>
+            <span><a href="${UNSW_BASE_URL}" target="_blank" rel="noopener noreferrer" class="latex-link">UNSW O-Week Portal &#8599;</a></span>
+          </div>
         </header>
 
-        <p style="font-size: 9.5pt; color: #333333; margin: 0 0 0.75rem 0; text-align: justify;">
-          <strong>Summary:</strong> This curated timetable contains <strong>${selectedEvents.length}</strong> selected orientation ${selectedEvents.length === 1 ? "session" : "sessions"} (${includeStruck ? "including struck-off items" : "active selections only"}). Use the left-hand checkboxes to track attendance on paper.
-        </p>
+        ${clashDiagnosticHtml}
 
         ${sectionsHtml}
 
-        <footer style="margin-top: 1.75rem; padding-top: 0.5rem; border-top: 0.6pt solid #555555; display: flex; justify-content: space-between; font-size: 8.5pt; color: #444444;">
-          <span>UNSW O-Week Itinerary (8&ndash;12 February)</span>
-          <span>Typeset in Computer Modern &bull; Booktabs Layout</span>
+        <footer style="margin-top: 1.5rem; padding-top: 0.45rem; border-top: 0.75pt solid #141210; display: flex; justify-content: space-between; font-size: 8.5pt; color: #57534E;">
+          <span>UNSW Sydney &bull; Term 1 2027 O-Week Schedule</span>
+          <span>Typeset in EB Garamond &bull; Clickable Hyperlinks Preserved</span>
         </footer>
       `;
     }
 
-    // Generate and download a valid, compilable .tex source file
+    // Generate complete, compilable .tex file with booktabs, longtable, xcolor, colortbl & hyperref
     function downloadTexSource() {
       const includeStruck = document.getElementById("latex-include-struck").checked;
+      const showClashes = document.getElementById("latex-show-clashes").checked;
       const selectedEvents = getLatexSelectedEvents(includeStruck);
+      const clashData = computeClashAnalysis(includeStruck);
 
       let texLines = [
         "% !TEX program = xelatex",
         "\\documentclass[10pt,a4paper]{article}",
-        "\\usepackage[margin=16mm]{geometry}",
+        "\\usepackage[margin=15mm]{geometry}",
         "\\usepackage{booktabs}",
         "\\usepackage{longtable}",
         "\\usepackage{amssymb}",
+        "\\usepackage[table]{xcolor}",
         "\\usepackage[normalem]{ulem}",
         "\\usepackage{fontspec}",
+        "\\usepackage[colorlinks=true,urlcolor=unswAmber,linkcolor=unswCrimson]{hyperref}",
         "\\setmainfont{Latin Modern Roman}",
+        "\\definecolor{unswAmber}{HTML}{92400E}",
+        "\\definecolor{unswCrimson}{HTML}{9F1239}",
+        "\\definecolor{clashTint}{HTML}{FFF4F4}",
+        "\\definecolor{diagTint}{HTML}{FFF7F8}",
         "\\setlength{\\parindent}{0pt}",
         "",
-        "\\title{\\textbf{UNSW O-Week Personal Schedule}}",
-        "\\author{University of New South Wales $\\cdot$ Orientation Week (8--12 February)}",
+        "\\title{\\textbf{UNSW O-Week Personal Itinerary}}",
+        "\\author{The University of New South Wales $\\cdot$ Term 1 2027 Orientation (8--12 February)}",
         "\\date{\\today}",
         "",
         "\\begin{document}",
         "\\maketitle",
-        "\\vspace{-1.5em}",
+        "\\vspace{-1.6em}",
         "\\hrule",
-        "\\vspace{0.8em}",
-        `\\small\\textbf{Summary:} Curated itinerary containing \\textbf{${selectedEvents.length}} selected orientation sessions.\\normalsize`,
+        "\\vspace{0.7em}",
+        `\\small\\textbf{Summary:} ${selectedEvents.length} selected sessions $\\cdot$ ${clashData.totalClashingEvents} clashing sessions (${clashData.totalClusters} groups) $\\cdot$ \\href{${UNSW_BASE_URL}}{Official UNSW O-Week Portal}\\normalsize`,
         ""
       ];
+
+      if (showClashes && clashData.totalClusters > 0) {
+        texLines.push("\\vspace{0.8em}");
+        texLines.push("\\noindent\\fcolorbox{unswCrimson}{diagTint}{\\parbox{\\dimexpr\\linewidth-2\\fboxsep-2\\fboxrule}{");
+        texLines.push(`\\textbf{\\textcolor{unswCrimson}{Schedule Clash Diagnostic (${clashData.totalClusters} Conflict Groups)}}\\\\[3pt]`);
+        ORDERED_DAYS.forEach(dayObj => {
+          const clusters = clashData.clustersByDay.get(dayObj.key) || [];
+          clusters.forEach(cl => {
+            const items = cl.events
+              .map(ev => `\\href{${escapeLaTeXUrl(getEventUrl(ev))}}{\\textbf{${escapeLaTeX(ev.event)}}} (\\texttt{${escapeLaTeX(ev.time)}})`)
+              .join(" $\\times$ ");
+            texLines.push(`\\texttt{[${escapeLaTeX(cl.clusterId)}]} \\textbf{${escapeLaTeX(dayObj.key)}} (Overlap: ${escapeLaTeX(cl.windowLabel)}): ${items}\\\\[2pt]`);
+          });
+        });
+        texLines.push("}}");
+        texLines.push("\\vspace{0.6em}");
+        texLines.push("");
+      }
 
       ORDERED_DAYS.forEach(dayObj => {
         const dayEvents = selectedEvents.filter(ev => ev.date === dayObj.key);
         if (dayEvents.length === 0) return;
 
-        texLines.push(`\\section*{${escapeLaTeX(dayObj.key)} (${dayEvents.length} sessions)}`);
-        texLines.push("\\begin{longtable}{@{} c p{3.8cm} p{6.8cm} p{4.6cm} @{}}");
+        texLines.push(`\\section*{${escapeLaTeX(dayObj.yearLabel)} (${dayEvents.length} sessions)}`);
+        texLines.push("\\begin{longtable}{@{} c p{3.3cm} p{5.8cm} p{3.8cm} p{3.4cm} @{}}");
         texLines.push("\\toprule");
-        texLines.push("\\textbf{\\checkmark} & \\textbf{Time} & \\textbf{Session / Event} & \\textbf{Location} \\\\");
+        texLines.push("\\textbf{\\checkmark} & \\textbf{Time} & \\textbf{Event \\& Direct Link} & \\textbf{Venue} & \\textbf{Notes / Clash} \\\\");
         texLines.push("\\midrule");
         texLines.push("\\endhead");
         texLines.push("\\bottomrule");
@@ -951,16 +1590,18 @@
 
         dayEvents.forEach(ev => {
           const isStruck = state.struckIds.has(ev.id);
+          const evClash = clashData.eventClashInfo.get(ev.id);
           const box = isStruck ? "$\\boxtimes$" : "$\\square$";
+          const rowPrefix = evClash ? "\\rowcolor{clashTint} " : "";
           const timeTex = `\\texttt{\\small ${escapeLaTeX(ev.time)}}`;
-          const eventTex = isStruck
-            ? `\\sout{${escapeLaTeX(ev.event)}}`
-            : `\\textbf{${escapeLaTeX(ev.event)}}`;
-          const locTex = isStruck
-            ? `\\sout{${escapeLaTeX(ev.location)}}`
-            : escapeLaTeX(ev.location);
+          const linkedTitle = `\\href{${escapeLaTeXUrl(getEventUrl(ev))}}{\\textbf{${escapeLaTeX(ev.event)}}}`;
+          const eventTex = isStruck ? `\\sout{${linkedTitle}}` : linkedTitle;
+          const locTex = isStruck ? `\\sout{${escapeLaTeX(ev.location)}}` : escapeLaTeX(ev.location);
+          const noteTex = evClash
+            ? `\\textcolor{unswCrimson}{\\texttt{[${escapeLaTeX(evClash.clusterId)}]} Conflicts with: ${escapeLaTeX(evClash.conflictsWith.map(c => c.event).join("; "))}}`
+            : "---";
 
-          texLines.push(`${box} & ${timeTex} & ${eventTex} & ${locTex} \\\\`);
+          texLines.push(`${rowPrefix}${box} & ${timeTex} & ${eventTex} & ${locTex} & \\small ${noteTex} \\\\`);
         });
 
         texLines.push("\\end{longtable}");
@@ -973,7 +1614,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "unsw_oweek_schedule.tex";
+      a.download = "unsw_oweek_2027_itinerary.tex";
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -982,18 +1623,32 @@
       showToast(`Downloaded .tex source (${selectedEvents.length} events)`, "↓");
     }
 
-    // Event Listeners Setup
+    // =========================================================================
+    // 6. EVENT LISTENERS & INITIALIZATION
+    // =========================================================================
+
     document.addEventListener("DOMContentLoaded", () => {
       loadState();
 
       const searchInput = document.getElementById("search-input");
       const clearSearchBtn = document.getElementById("clear-search-btn");
       const hideStruckCheckbox = document.getElementById("hide-struck-checkbox");
+      const onlyClashesCheckbox = document.getElementById("only-clashes-checkbox");
+      const clashFilterPill = document.getElementById("clash-filter-pill");
       const restoreAllBtn = document.getElementById("restore-all-btn");
       const exportJsonBtn = document.getElementById("export-json-btn");
       const emptyResetBtn = document.getElementById("empty-reset-btn");
       const scheduleContainer = document.getElementById("schedule-container");
       const dayTabs = document.querySelectorAll(".day-tab");
+
+      // URL Modal Elements
+      const urlModal = document.getElementById("url-modal");
+      const urlModalBackdrop = document.getElementById("url-modal-backdrop");
+      const closeUrlModalBtn = document.getElementById("close-url-modal-btn");
+      const cancelUrlBtn = document.getElementById("cancel-url-btn");
+      const saveUrlBtn = document.getElementById("save-url-btn");
+      const resetUrlBtn = document.getElementById("reset-url-btn");
+      const urlModalInput = document.getElementById("url-modal-input");
 
       // LaTeX Modal Elements
       const openLatexModalBtn = document.getElementById("open-latex-modal-btn");
@@ -1001,13 +1656,14 @@
       const latexModal = document.getElementById("latex-modal");
       const latexModalBackdrop = document.getElementById("latex-modal-backdrop");
       const latexIncludeStruck = document.getElementById("latex-include-struck");
+      const latexShowClashes = document.getElementById("latex-show-clashes");
+      const latexCompactLayout = document.getElementById("latex-compact-layout");
       const downloadTexBtn = document.getElementById("download-tex-btn");
       const printLatexBtn = document.getElementById("print-latex-btn");
 
-      // Sync checkbox with loaded state
       hideStruckCheckbox.checked = state.hideStruck;
 
-      // Search input handler
+      // Search Input
       searchInput.addEventListener("input", (e) => {
         state.searchQuery = e.target.value;
         clearSearchBtn.classList.toggle("hidden", !state.searchQuery);
@@ -1021,14 +1677,26 @@
         render();
       });
 
-      // Hide struck-off toggle handler
+      // Clashes Only Toggle & Header Pill
+      onlyClashesCheckbox.addEventListener("change", (e) => {
+        state.onlyClashes = e.target.checked;
+        render();
+      });
+
+      clashFilterPill.addEventListener("click", () => {
+        state.onlyClashes = !state.onlyClashes;
+        onlyClashesCheckbox.checked = state.onlyClashes;
+        render();
+      });
+
+      // Hide Struck-Off Toggle
       hideStruckCheckbox.addEventListener("change", (e) => {
         state.hideStruck = e.target.checked;
         saveState();
         render();
       });
 
-      // Day tab filtering
+      // Day Tab Filtering
       dayTabs.forEach(tab => {
         tab.addEventListener("click", () => {
           state.selectedDay = tab.getAttribute("data-day");
@@ -1042,7 +1710,7 @@
         });
       });
 
-      // Table row action delegation (Strike & Delete)
+      // Table Row Action Delegation (Strike, Delete, Edit URL)
       scheduleContainer.addEventListener("click", (e) => {
         const btn = e.target.closest("button[data-action]");
         if (!btn) return;
@@ -1054,30 +1722,66 @@
           toggleStrike(id);
         } else if (action === "delete") {
           deleteEvent(id, rowEl);
+        } else if (action === "edit-url") {
+          openUrlEditor(id);
         }
       });
 
-      // Restore All button
+      // URL Modal Handlers
+      closeUrlModalBtn.addEventListener("click", closeUrlEditor);
+      cancelUrlBtn.addEventListener("click", closeUrlEditor);
+      urlModalBackdrop.addEventListener("click", closeUrlEditor);
+
+      saveUrlBtn.addEventListener("click", () => {
+        if (!editingUrlEventId) return;
+        const val = urlModalInput.value.trim();
+        const ev = EVENTS_DATA.find(e => e.id === editingUrlEventId);
+        if (val && ev && val !== ev.url) {
+          state.customUrls[editingUrlEventId] = val;
+        } else {
+          delete state.customUrls[editingUrlEventId];
+        }
+        saveState();
+        closeUrlEditor();
+        render();
+        showToast("Event link updated", "🔗");
+      });
+
+      resetUrlBtn.addEventListener("click", () => {
+        if (!editingUrlEventId) return;
+        const ev = EVENTS_DATA.find(e => e.id === editingUrlEventId);
+        delete state.customUrls[editingUrlEventId];
+        if (ev) urlModalInput.value = ev.url;
+        saveState();
+        render();
+        showToast("Reset to default UNSW section link", "↺");
+      });
+
+      // Restore All Button
       restoreAllBtn.addEventListener("click", () => {
         state.struckIds.clear();
         state.deletedIds.clear();
         state.hideStruck = false;
+        state.onlyClashes = false;
         hideStruckCheckbox.checked = false;
+        onlyClashesCheckbox.checked = false;
         saveState();
         render();
         showToast("All 108 events restored", "↺");
       });
 
-      // Empty state reset button
+      // Empty State Reset Button
       emptyResetBtn.addEventListener("click", () => {
         state.struckIds.clear();
         state.deletedIds.clear();
         state.searchQuery = "";
         state.hideStruck = false;
+        state.onlyClashes = false;
         state.selectedDay = "ALL";
         searchInput.value = "";
         clearSearchBtn.classList.add("hidden");
         hideStruckCheckbox.checked = false;
+        onlyClashesCheckbox.checked = false;
         dayTabs.forEach(t => {
           const isAll = t.getAttribute("data-day") === "ALL";
           t.className = isAll
@@ -1089,18 +1793,18 @@
         showToast("Filters and schedule reset", "✓");
       });
 
-      // Export JSON button
+      // Export JSON Button
       exportJsonBtn.addEventListener("click", exportActiveJSON);
 
-      // Open LaTeX Preview Modal
+      // LaTeX Modal Handlers
       openLatexModalBtn.addEventListener("click", () => {
         latexIncludeStruck.checked = false;
+        latexShowClashes.checked = true;
         renderLatexPreview();
         latexModal.classList.remove("hidden");
         document.body.classList.add("overflow-hidden");
       });
 
-      // Close LaTeX Preview Modal
       function closeLatexModal() {
         latexModal.classList.add("hidden");
         document.body.classList.remove("overflow-hidden");
@@ -1109,18 +1813,17 @@
       closeLatexModalBtn.addEventListener("click", closeLatexModal);
       latexModalBackdrop.addEventListener("click", closeLatexModal);
       document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape" && !latexModal.classList.contains("hidden")) {
-          closeLatexModal();
+        if (e.key === "Escape") {
+          if (!urlModal.classList.contains("hidden")) closeUrlEditor();
+          if (!latexModal.classList.contains("hidden")) closeLatexModal();
         }
       });
 
-      // Re-render LaTeX sheet when toggling struck-off inclusion
       latexIncludeStruck.addEventListener("change", renderLatexPreview);
+      latexShowClashes.addEventListener("change", renderLatexPreview);
+      latexCompactLayout.addEventListener("change", renderLatexPreview);
 
-      // Download .tex file button
       downloadTexBtn.addEventListener("click", downloadTexSource);
-
-      // Print / Save as PDF button
       printLatexBtn.addEventListener("click", () => {
         window.print();
       });
