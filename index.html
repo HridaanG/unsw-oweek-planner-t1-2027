@@ -83,11 +83,17 @@
       break-inside: avoid;
       page-break-inside: avoid;
     }
-    .latex-row-clash {
-      background-color: #FFF4F4 !important;
+    .latex-row-severe {
+      background-color: #FEF2F2 !important;
     }
-    .latex-row-clash td:first-child {
-      border-left: 3pt solid #BE123C !important;
+    .latex-row-severe td:first-child {
+      border-left: 3pt solid #DC2626 !important;
+    }
+    .latex-row-partial {
+      background-color: #FEFCE8 !important;
+    }
+    .latex-row-partial td:first-child {
+      border-left: 3pt solid #EAB308 !important;
     }
     .latex-section-heading {
       break-after: avoid;
@@ -187,29 +193,49 @@
           Term 1 2027 • 8 – 12 February • Interactive Timetable
         </div>
         <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-ink">
-          UNSW O-Week Schedule Planner <span class="text-xs font-mono font-semibold align-middle ml-1.5 px-2 py-0.5 rounded-md bg-stone-900 text-amber-300">v2</span>
+          UNSW O-Week Schedule Planner <span class="text-xs font-mono font-semibold align-middle ml-1.5 px-2 py-0.5 rounded-md bg-stone-900 text-amber-300">v3</span>
         </h1>
         <p class="text-stone-600 text-sm sm:text-base mt-1">
-          Click any event title to open its official UNSW page, resolve real-time schedule clashes with <span class="font-semibold text-stone-800">✕</span> or <span class="font-semibold text-stone-800">Delete</span>, and export a publication-grade LaTeX PDF.
+          Click any event title to open its official UNSW page, resolve real-time schedule clashes (<span class="font-semibold text-yellow-800">Yellow ≤ 1h</span>, <span class="font-semibold text-red-800">Red &gt; 1h</span>) with <span class="font-semibold text-stone-800">✕</span> or <span class="font-semibold text-stone-800">Delete</span>, and export a publication-grade LaTeX PDF.
         </p>
       </div>
 
-      <!-- Live Counters & Clickable Clash Pill Bar -->
+      <!-- Live Counters & Two-Tier Clash Pill Bar -->
       <div class="flex flex-wrap items-center gap-2 sm:gap-2.5 bg-white border border-borderWarm rounded-xl px-3.5 py-2.5 shadow-xs self-start lg:self-auto">
         <div class="flex items-center gap-1.5 pr-2.5 border-r border-borderWarm">
           <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
           <span class="text-xs text-stone-500 font-medium">Active:</span>
-          <span id="count-remaining" class="text-sm font-bold font-mono text-ink">108</span>
+          <span id="count-remaining" class="text-sm font-bold font-mono text-ink">109</span>
         </div>
 
         <button
           id="clash-filter-pill"
           type="button"
-          title="Click to filter only clashing events"
-          class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition cursor-pointer bg-rose-50 border-rose-200 text-rose-800 hover:bg-rose-100"
+          title="Filter all clashing events"
+          class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition cursor-pointer bg-stone-50 border-stone-200 text-stone-800 hover:bg-stone-100"
         >
-          <span id="clash-pill-dot" class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+          <span id="clash-pill-dot" class="w-2 h-2 rounded-full bg-stone-500"></span>
           <span id="count-clashes" class="text-xs font-bold font-mono">0 Clashes</span>
+        </button>
+
+        <button
+          id="partial-filter-pill"
+          type="button"
+          title="Filter yellow partial overlaps (≤ 1 hr)"
+          class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition cursor-pointer bg-yellow-50 border-yellow-300 text-yellow-900 hover:bg-yellow-100"
+        >
+          <span class="w-2 h-2 rounded-full bg-yellow-500"></span>
+          <span id="count-partial" class="text-xs font-bold font-mono">0 Partial</span>
+        </button>
+
+        <button
+          id="severe-filter-pill"
+          type="button"
+          title="Filter red major overlaps (> 1 hr)"
+          class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition cursor-pointer bg-red-50 border-red-300 text-red-900 hover:bg-red-100"
+        >
+          <span class="w-2 h-2 rounded-full bg-red-600"></span>
+          <span id="count-severe" class="text-xs font-bold font-mono">0 Major</span>
         </button>
 
         <div class="flex items-center gap-1.5 pl-1 pr-2.5 border-r border-borderWarm">
@@ -253,17 +279,21 @@
 
         <!-- Utility Toggles & Action Buttons -->
         <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
-          <!-- Clashes Only Toggle -->
-          <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-borderWarm bg-paper hover:bg-stone-100/80 cursor-pointer select-none text-xs sm:text-sm font-medium text-stone-700 transition">
-            <input id="only-clashes-checkbox" type="checkbox" class="rounded border-stone-300 text-rose-600 focus:ring-rose-500 w-4 h-4 cursor-pointer" />
-            <span>Clashes only</span>
-          </label>
-
           <!-- Hide Struck-Off Toggle -->
           <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-borderWarm bg-paper hover:bg-stone-100/80 cursor-pointer select-none text-xs sm:text-sm font-medium text-stone-700 transition">
             <input id="hide-struck-checkbox" type="checkbox" class="rounded border-stone-300 text-amber-600 focus:ring-amber-500 w-4 h-4 cursor-pointer" />
             <span>Hide struck</span>
           </label>
+
+          <!-- Restore Deleted Button -->
+          <button
+            id="restore-deleted-btn"
+            type="button"
+            title="Restore deleted events while keeping strike-offs"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-borderWarm bg-white hover:bg-stone-100 active:scale-[0.99] text-xs sm:text-sm font-medium text-stone-700 transition cursor-pointer"
+          >
+            <span>Restore Deleted</span>
+          </button>
 
           <!-- Restore All / Reset Button -->
           <button
@@ -275,7 +305,7 @@
             <svg class="w-4 h-4 text-stone-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
             </svg>
-            <span>Restore All</span>
+            <span>Reset All</span>
           </button>
 
           <!-- Export Active JSON Button -->
@@ -287,7 +317,7 @@
             <svg class="w-4 h-4 text-stone-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
             </svg>
-            <span>JSON</span>
+            <span>Export Active JSON</span>
           </button>
 
           <!-- Export LaTeX PDF Button -->
@@ -304,9 +334,9 @@
         </div>
       </div>
 
-      <!-- Day Filter Tabs -->
-      <nav aria-label="Day Filter Tabs" class="mt-3.5 pt-3 border-t border-borderWarm flex items-center justify-between gap-2 overflow-x-auto pb-1">
-        <div class="flex items-center gap-1.5">
+      <!-- Day Filter Tabs + Two-Tier Clash Severity Filter Pills & Legend -->
+      <div class="mt-3.5 pt-3 border-t border-borderWarm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <nav aria-label="Day Filter Tabs" class="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0">
           <button data-day="ALL" class="day-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap cursor-pointer bg-amber-400 text-stone-950 shadow-2xs">
             All Days
           </button>
@@ -325,18 +355,38 @@
           <button data-day="Friday, 12 February" class="day-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap cursor-pointer text-stone-600 hover:bg-stone-100">
             Fri 12 Feb
           </button>
-        </div>
+        </nav>
 
-        <a
-          href="https://www.unsw.edu.au/student/getting-started/orientation/events"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="hidden md:inline-flex items-center gap-1 text-xs font-medium text-stone-500 hover:text-amber-800 whitespace-nowrap transition"
-        >
-          <span>Official UNSW O-Week Portal</span>
-          <span>↗</span>
-        </a>
-      </nav>
+        <!-- Clash Mode Filter Pills + Compact Legend -->
+        <div class="flex flex-wrap items-center gap-2 justify-between lg:justify-end">
+          <div class="inline-flex items-center rounded-xl border border-borderWarm bg-paper p-0.5 text-xs">
+            <button type="button" data-clash-mode="ALL" class="clash-mode-btn px-2.5 py-1 rounded-lg font-semibold bg-stone-900 text-white transition cursor-pointer">
+              All Events
+            </button>
+            <button type="button" data-clash-mode="ANY" class="clash-mode-btn px-2.5 py-1 rounded-lg font-medium text-stone-600 hover:text-stone-900 transition cursor-pointer">
+              All Clashes
+            </button>
+            <button type="button" data-clash-mode="PARTIAL" class="clash-mode-btn px-2.5 py-1 rounded-lg font-medium text-yellow-900 hover:bg-yellow-100/80 transition cursor-pointer">
+              Yellow Partial (&le;1h)
+            </button>
+            <button type="button" data-clash-mode="SEVERE" class="clash-mode-btn px-2.5 py-1 rounded-lg font-medium text-red-900 hover:bg-red-100/80 transition cursor-pointer">
+              Red Major (&gt;1h)
+            </button>
+          </div>
+
+          <div class="hidden xl:flex items-center gap-2.5 text-[11px] font-medium text-stone-600 pl-2 border-l border-borderWarm">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-xs bg-yellow-100 border-l-2 border-yellow-500"></span>
+              Yellow: Partial overlap &le; 1 hr
+            </span>
+            <span class="text-stone-300">|</span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-xs bg-red-100 border-l-2 border-red-600"></span>
+              Red: Major overlap &gt; 1 hr
+            </span>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- Calendar Schedule Container -->
@@ -521,125 +571,123 @@
     };
 
     function buildDefaultEventUrl(dateStr, eventTitle) {
-      const hash = DAY_SECTION_HASH[dateStr] || "dayone";
-      return `${UNSW_BASE_URL}#${hash}:~:text=${encodeURIComponent(eventTitle)}`;
-    }
-
-    // Complete verbatim dataset of all 108 UNSW Term 1 2027 Orientation Week events
+    // Complete verbatim dataset of all 109 UNSW Term 1 2027 Orientation Week events
+    // Monday "New Student Welcome" split into Session 1 (10.30am - 12pm) and Session 2 (12.30pm - 2pm)
     const RAW_EVENTS = [
       {"id": 1, "date": "Monday, 8 February", "event": "Welcome to Country Ceremony", "time": "9am - 9.45am", "location": "Eleonora Kopalinsky Lawn"},
       {"id": 2, "date": "Monday, 8 February", "event": "Prepping for Success Fair", "time": "10am - 2pm", "location": "Sir John Clancy Auditorium"},
-      {"id": 3, "date": "Monday, 8 February", "event": "New Student Welcome", "time": "Session 1: 10.30am - 12pm; Session 2: 12.30pm - 2pm", "location": "Sir John Clancy Auditorium & online"},
-      {"id": 4, "date": "Monday, 8 February", "event": "Coffee and Connect", "time": "10am - 11am", "location": "Michael Crouch Innovation Centre"},
-      {"id": 5, "date": "Monday, 8 February", "event": "Enhance your LinkedIn", "time": "10.30am - 11.30am", "location": "Michael Crouch Innovation Centre"},
-      {"id": 6, "date": "Monday, 8 February", "event": "Parent & Caregiver Information Session", "time": "11am - 12.45pm", "location": "Patricia O'Shane Building"},
-      {"id": 7, "date": "Monday, 8 February", "event": "国际学生父母及监护人须知", "time": "上午11:00至下午12:45", "location": "Patricia O'Shane Building"},
-      {"id": 8, "date": "Monday, 8 February", "event": "Collaborative Art", "time": "11am - 4pm", "location": "Michael Crouch Innovation Centre"},
-      {"id": 9, "date": "Monday, 8 February", "event": "How to Draft a Pitch", "time": "12pm - 1pm", "location": "Michael Crouch Innovation Centre"},
-      {"id": 10, "date": "Monday, 8 February", "event": "Tote bag crafting", "time": "12pm - 2pm", "location": "Outside Sir John Clancy Auditorium"},
-      {"id": 11, "date": "Monday, 8 February", "event": "AI and Assignments", "time": "1.30pm - 2.30pm", "location": "Michael Crouch Innovation Centre"},
-      {"id": 12, "date": "Monday, 8 February", "event": "Your path to Employability", "time": "2.30pm - 3.30pm", "location": "Sir John Clancy Auditorium"},
-      {"id": 13, "date": "Monday, 8 February", "event": "UNSW Founders Showcase", "time": "3pm - 5pm", "location": "Michael Crouch Innovation Centre"},
-      {"id": 14, "date": "Monday, 8 February", "event": "Discover your Library: Introduction to Library services", "time": "3pm - 3.30pm", "location": "Online"},
-      {"id": 15, "date": "Tuesday, 9 February", "event": "Law & Justice Undergraduate Welcome", "time": "10am - 11am", "location": "Science Theatre"},
-      {"id": 16, "date": "Tuesday, 9 February", "event": "Medicine & Health Faculty Undergraduate Welcome", "time": "10am - 11am", "location": "Sir John Clancy Auditorium"},
-      {"id": 17, "date": "Tuesday, 9 February", "event": "Discover the Main Library part 1: Tour", "time": "10am - 10.45am", "location": "Help Zone, Main Library"},
-      {"id": 18, "date": "Tuesday, 9 February", "event": "myEnglish Week", "time": "10am - 4pm", "location": "Various locations & online"},
-      {"id": 19, "date": "Tuesday, 9 February", "event": "Coffee and Connect", "time": "10am - 11am", "location": "Michael Crouch Innovation Centre"},
-      {"id": 20, "date": "Tuesday, 9 February", "event": "Presentation Skills", "time": "10.30am - 11.30am", "location": "Michael Crouch Innovation Centre"},
-      {"id": 21, "date": "Tuesday, 9 February", "event": "School of Biomedical Sciences Welcome", "time": "10.30am - 11.30am", "location": "Labs 115/116, Wallace Wurth Building"},
-      {"id": 22, "date": "Tuesday, 9 February", "event": "Bachelor of Science and Bachelor of Advanced Science: The Essentials", "time": "10.30am - 11.30am", "location": "Mathews CATS 103"},
-      {"id": 23, "date": "Tuesday, 9 February", "event": "Academic Skills 101", "time": "11am - 12pm", "location": "Online"},
-      {"id": 24, "date": "Tuesday, 9 February", "event": "Discover the Main Library part 2: Intro to Library services", "time": "11am - 11.30am", "location": "Seminar Room 209, Level 2, Main Library"},
-      {"id": 25, "date": "Tuesday, 9 February", "event": "UNSW Law Society Welcome", "time": "11.15am - 12pm", "location": "Law Theatre G04"},
-      {"id": 26, "date": "Tuesday, 9 February", "event": "School of Health Sciences Welcome", "time": "11.30am - 12.30pm", "location": "Room 104, Patricia O'Shane Building"},
-      {"id": 27, "date": "Tuesday, 9 February", "event": "Leather workshop", "time": "11.30am - 12.30pm", "location": "Michael Crouch Innovation Centre"},
-      {"id": 28, "date": "Tuesday, 9 February", "event": "School of Mathematics and Statistics Welcome", "time": "11.30am - 1.30pm", "location": "Rex Vowels Theatre"},
-      {"id": 29, "date": "Tuesday, 9 February", "event": "How to write a great essay", "time": "12pm - 1pm", "location": "Online"},
-      {"id": 30, "date": "Tuesday, 9 February", "event": "Start Something with No Code", "time": "12pm - 1pm", "location": "Michael Crouch Innovation Centre"},
-      {"id": 31, "date": "Tuesday, 9 February", "event": "School of Population Health lunch & networking", "time": "12pm - 2pm", "location": "Health Translation Hub 00.208"},
-      {"id": 32, "date": "Tuesday, 9 February", "event": "Science Undergraduate Welcome", "time": "12pm - 1pm", "location": "Sir John Clancy Auditorium & online"},
-      {"id": 33, "date": "Tuesday, 9 February", "event": "Exercise Science/Physiotherapy and Exercise Physiology Welcome", "time": "1pm - 1.30pm", "location": "Room 103, Patricia O'Shane Building"},
-      {"id": 34, "date": "Tuesday, 9 February", "event": "BMedMD Welcome", "time": "1pm - 2pm", "location": "Room 104, Patricia O'Shane Building"},
-      {"id": 35, "date": "Tuesday, 9 February", "event": "Pharmacy Welcome", "time": "1pm - 2pm", "location": "Room G06, Patricia O'Shane Building"},
-      {"id": 36, "date": "Tuesday, 9 February", "event": "A Closer Look: The stories behind the Journey", "time": "1pm - 2pm", "location": "Help Zone, Main Library"},
-      {"id": 37, "date": "Tuesday, 9 February", "event": "Applied Exercise Science/Clinical Exercise Physiology Welcome", "time": "1pm - 1.30pm", "location": "Room 105, Patricia O'Shane Building"},
-      {"id": 38, "date": "Tuesday, 9 February", "event": "Dietetics & Food Innovation Welcome", "time": "1pm - 1.30pm", "location": "Room G05, Patricia O'Shane Building"},
-      {"id": 39, "date": "Tuesday, 9 February", "event": "Biological, Earth and Environmental Sciences Welcome", "time": "1.15pm - 2.15pm", "location": "Teaching Lab 6, Biological Sciences Building"},
-      {"id": 40, "date": "Tuesday, 9 February", "event": "Speed Friending", "time": "1.30pm - 2.30pm", "location": "Michael Crouch Innovation Centre"},
-      {"id": 41, "date": "Tuesday, 9 February", "event": "School of Chemistry Welcome", "time": "1.30pm - 2.30pm", "location": "June Griffith Building"},
-      {"id": 42, "date": "Tuesday, 9 February", "event": "Terrible Ideas Lite", "time": "1.30pm - 4pm", "location": "Michael Crouch Innovation Centre"},
-      {"id": 43, "date": "Tuesday, 9 February", "event": "Undergraduate School of Optometry and Vision Science Welcome", "time": "1.30pm - 3pm", "location": "Physics Theatre"},
-      {"id": 44, "date": "Tuesday, 9 February", "event": "School of Physics Welcome", "time": "1.30pm - 2.30pm", "location": "G59 Old Main Building"},
-      {"id": 45, "date": "Tuesday, 9 February", "event": "Biotechnology and Biomolecular Sciences Welcome", "time": "1.30pm - 3pm", "location": "Teaching Lab 1, Biological Sciences Building"},
-      {"id": 46, "date": "Tuesday, 9 February", "event": "Materials Science and Engineering Welcome", "time": "1.30pm - 2.30pm", "location": "Hilmer Building"},
-      {"id": 47, "date": "Tuesday, 9 February", "event": "Business Undergraduate Welcome", "time": "2pm - 4pm", "location": "Sir John Clancy Auditorium"},
-      {"id": 48, "date": "Tuesday, 9 February", "event": "MedSoc Welcome", "time": "2pm - 3pm", "location": "Patricia O'Shane 104"},
-      {"id": 49, "date": "Tuesday, 9 February", "event": "School of Psychology Welcome", "time": "2pm - 3.30pm", "location": "Mathews Theatres"},
-      {"id": 50, "date": "Tuesday, 9 February", "event": "Effective notetaking: How to take great notes", "time": "2pm - 3pm", "location": "Online"},
-      {"id": 51, "date": "Tuesday, 9 February", "event": "Peter Farrell Cup Info Session", "time": "3pm - 3.30pm", "location": "Level 1, Hilmer Building"},
-      {"id": 52, "date": "Tuesday, 9 February", "event": "UNSW trivia with the Library Peer Mentors", "time": "3pm - 4.30pm", "location": "Seminar Room 209, Level 2, Main Library"},
-      {"id": 53, "date": "Tuesday, 9 February", "event": "AI: After Hours", "time": "5pm - 7pm", "location": "Michael Crouch Innovation Centre"},
-      {"id": 54, "date": "Tuesday, 9 February", "event": "Makernight", "time": "5pm - 7pm", "location": "Michael Crouch Innovation Centre"},
-      {"id": 55, "date": "Tuesday, 9 February", "event": "Business Postgraduate Welcome", "time": "6pm - 8pm (doors open at 5.45pm)", "location": "Sir John Clancy Auditorium"},
-      {"id": 56, "date": "Wednesday, 10 February", "event": "School of Aviation Welcome", "time": "9am - 3pm", "location": "LG03, Wallace Wurth Building"},
-      {"id": 57, "date": "Wednesday, 10 February", "event": "Arts, Design & Architecture Undergraduate O-Week", "time": "10am - 1pm", "location": "Various"},
-      {"id": 58, "date": "Wednesday, 10 February", "event": "Coffee and Connect", "time": "10am - 11am", "location": "Michael Crouch Innovation Centre"},
-      {"id": 59, "date": "Wednesday, 10 February", "event": "myEnglish Week", "time": "10am - 4pm", "location": "Various locations & online"},
-      {"id": 60, "date": "Wednesday, 10 February", "event": "3D Magic", "time": "10.30am - 12.30pm", "location": "Michael Crouch Innovation Centre"},
-      {"id": 61, "date": "Wednesday, 10 February", "event": "Start Something with No Code", "time": "10.30am - 11.30am", "location": "Michael Crouch Innovation Centre"},
-      {"id": 62, "date": "Wednesday, 10 February", "event": "Discover the Law & Justice Library", "time": "11am - 12pm", "location": "Law & Justice Library"},
-      {"id": 63, "date": "Wednesday, 10 February", "event": "Critical Thinking 101", "time": "11am - 12pm", "location": "Online"},
-      {"id": 64, "date": "Wednesday, 10 February", "event": "Pitching 101", "time": "12pm - 1pm", "location": "Michael Crouch Innovation Centre"},
-      {"id": 65, "date": "Wednesday, 10 February", "event": "Robot Royale info session", "time": "12pm - 2pm", "location": "Michael Crouch Innovation Centre"},
-      {"id": 66, "date": "Wednesday, 10 February", "event": "Open Studio: Junk Journaling", "time": "12.45pm - 1.45pm", "location": "Seminar Room 506, Level 5, Main Library"},
-      {"id": 67, "date": "Wednesday, 10 February", "event": "Master of Laws Welcome", "time": "1pm - 2.15pm", "location": "Science Theatre"},
-      {"id": 68, "date": "Wednesday, 10 February", "event": "Can I build a business if I'm a creative?", "time": "1.30pm - 2.30pm", "location": "Michael Crouch Innovation Centre"},
-      {"id": 69, "date": "Wednesday, 10 February", "event": "Electronic Basics", "time": "1.30pm - 3.30pm", "location": "Michael Crouch Innovation Centre"},
-      {"id": 70, "date": "Wednesday, 10 February", "event": "Open Studio: Junk Journaling", "time": "2pm - 3pm", "location": "Seminar Room 506, Level 5, Main Library"},
-      {"id": 71, "date": "Wednesday, 10 February", "event": "Academic reading strategies", "time": "2pm - 3pm", "location": "Online"},
-      {"id": 72, "date": "Wednesday, 10 February", "event": "Discover the Main Library part 1: Tour", "time": "3pm - 3.45pm", "location": "Help Zone, Main Library"},
-      {"id": 73, "date": "Wednesday, 10 February", "event": "Forensic Mental Health Postgraduate Welcome", "time": "4pm - 5pm", "location": "Online"},
-      {"id": 74, "date": "Wednesday, 10 February", "event": "Student pitch comp", "time": "4pm - 6pm", "location": "Michael Crouch Innovation Centre"},
-      {"id": 75, "date": "Wednesday, 10 February", "event": "Arts, Design & Architecture Postgraduate O-Week", "time": "4pm - 6.30pm", "location": "Various"},
-      {"id": 76, "date": "Wednesday, 10 February", "event": "Discover the Main Library part 2: Intro to Library services", "time": "4pm - 4.40pm", "location": "Seminar Room 209, Level 2, Main Library & online"},
-      {"id": 77, "date": "Thursday, 11 February", "event": "Discover the Main Library part 1: Tour", "time": "10am - 10.45am", "location": "Help Zone, Main Library"},
-      {"id": 78, "date": "Thursday, 11 February", "event": "myEnglish Week", "time": "10am - 4pm", "location": "Various locations & online"},
-      {"id": 79, "date": "Thursday, 11 February", "event": "Coffee and Connect", "time": "10am - 11am", "location": "Michael Crouch Innovation Centre"},
-      {"id": 80, "date": "Thursday, 11 February", "event": "2050: Plot Twist", "time": "10.30am - 11.30am", "location": "Michael Crouch Innovation Centre"},
-      {"id": 81, "date": "Thursday, 11 February", "event": "Organisation basics: How to stay on top of things at uni", "time": "11am - 12pm", "location": "Online"},
-      {"id": 82, "date": "Thursday, 11 February", "event": "Discover the Main Library part 2: Intro to Library services", "time": "11am - 11.30am", "location": "Seminar Room 209, Level 2, Main Library"},
-      {"id": 83, "date": "Thursday, 11 February", "event": "Build your Personal Brand", "time": "12pm - 1pm", "location": "Michael Crouch Innovation Centre"},
-      {"id": 84, "date": "Thursday, 11 February", "event": "Juris Doctor Welcome Lunch", "time": "12.15pm - 1.45pm", "location": "Singapore Room 5, UNSW Roundhouse"},
-      {"id": 85, "date": "Thursday, 11 February", "event": "Health Data Science Welcome", "time": "1pm - 2pm", "location": "Health Translation Hub 01.002"},
-      {"id": 86, "date": "Thursday, 11 February", "event": "Behind the scenes: Exhibitions tour", "time": "1pm - 1.45pm", "location": "Help Zone, Main Library"},
-      {"id": 87, "date": "Thursday, 11 February", "event": "Engineering Undergraduate Welcome", "time": "1pm - 2pm", "location": "Sir John Clancy Auditorium"},
-      {"id": 88, "date": "Thursday, 11 February", "event": "AI, Beyond Software", "time": "1.30pm - 2.30pm", "location": "Michael Crouch Innovation Centre"},
-      {"id": 89, "date": "Thursday, 11 February", "event": "Find humanities resources fast", "time": "3pm - 3.40pm", "location": "Seminar Room 209, Level 2, Main Library & online"},
-      {"id": 90, "date": "Thursday, 11 February", "event": "Medicine & Health Postgraduate Welcome", "time": "3pm - 4pm", "location": "Patricia O'Shane G03 & online"},
-      {"id": 91, "date": "Thursday, 11 February", "event": "EF Hult Prize info session", "time": "3pm - 3.30pm", "location": "Michael Crouch Innovation Centre"},
-      {"id": 92, "date": "Thursday, 11 February", "event": "Student Startup Night", "time": "4pm - 6pm", "location": "Michael Crouch Innovation Centre"},
-      {"id": 93, "date": "Thursday, 11 February", "event": "School of Vision Science Welcome", "time": "4pm - 5pm", "location": "Online"},
-      {"id": 94, "date": "Thursday, 11 February", "event": "School of Biomedical Engineering Welcome", "time": "4.15pm - 5.15pm", "location": "Room 101, Civil Engineering Building"},
-      {"id": 95, "date": "Thursday, 11 February", "event": "Women's Health & Reproductive Medicine Welcome", "time": "4pm - 5pm", "location": "Patricia O'Shane G03"},
-      {"id": 96, "date": "Thursday, 11 February", "event": "School of Chemical Engineering Welcome", "time": "4.15pm - 5.15pm", "location": "G04 Law Theatre"},
-      {"id": 97, "date": "Thursday, 11 February", "event": "School of Civil & Environmental Engineering Welcome", "time": "4.15pm - 5.15pm", "location": "TBC"},
-      {"id": 98, "date": "Thursday, 11 February", "event": "School of Computer Science Engineering Welcome", "time": "4.15pm - 5.15pm", "location": "TBC"},
-      {"id": 99, "date": "Thursday, 11 February", "event": "School of Minerals and Energy Resources Engineering", "time": "4.15pm - 5.15pm", "location": "Old Main Building"},
-      {"id": 100, "date": "Thursday, 11 February", "event": "School of Mechanical & Manufacturing Engineering", "time": "4.15pm - 5.15pm", "location": "Room 202, Ainsworth Building"},
-      {"id": 101, "date": "Thursday, 11 February", "event": "School of Photovoltaic and Renewable Energy Engineering Welcome", "time": "4.15pm - 5.15pm", "location": "TBC"},
-      {"id": 102, "date": "Thursday, 11 February", "event": "Engineering Postgraduate Welcome", "time": "5.30pm - 6.30pm", "location": "Sir John Clancy Auditorium"},
-      {"id": 103, "date": "Thursday, 11 February", "event": "Engineering Postgraduate Networking", "time": "6.30pm - 7.30pm", "location": "Sir John Clancy Auditorium Foyer"},
-      {"id": 104, "date": "Friday, 12 February", "event": "Coogee to Bondi Walk", "time": "9am - 3.30pm", "location": "Coogee Beach Rainbow Walkway"},
-      {"id": 105, "date": "Friday, 12 February", "event": "Discover the Main Library part 1: Tour", "time": "10am - 10.45am", "location": "Help Zone, Main Library"},
-      {"id": 106, "date": "Friday, 12 February", "event": "Under 18 International Student Induction", "time": "10am - 3pm", "location": "Room G16, Tyree Energy Technologies Building"},
-      {"id": 107, "date": "Friday, 12 February", "event": "Discover the Main Library part 2: Intro to Library services", "time": "11am - 11.30am", "location": "Seminar Room 209, Level 2, Main Library"},
-      {"id": 108, "date": "Friday, 12 February", "event": "Getting started with your first assignment", "time": "11am - 12pm", "location": "Online"}
+      {"id": 3, "date": "Monday, 8 February", "event": "New Student Welcome — Session 1", "time": "10.30am - 12pm", "location": "Sir John Clancy Auditorium & online", "url": "https://www.unsw.edu.au/student/getting-started/orientation/events#dayone#:~:text=New%20Student%20Welcome"},
+      {"id": 4, "date": "Monday, 8 February", "event": "New Student Welcome — Session 2", "time": "12.30pm - 2pm", "location": "Sir John Clancy Auditorium & online", "url": "https://www.unsw.edu.au/student/getting-started/orientation/events#dayone#:~:text=New%20Student%20Welcome"},
+      {"id": 5, "date": "Monday, 8 February", "event": "Coffee and Connect", "time": "10am - 11am", "location": "Michael Crouch Innovation Centre"},
+      {"id": 6, "date": "Monday, 8 February", "event": "Enhance your LinkedIn", "time": "10.30am - 11.30am", "location": "Michael Crouch Innovation Centre"},
+      {"id": 7, "date": "Monday, 8 February", "event": "Parent & Caregiver Information Session", "time": "11am - 12.45pm", "location": "Patricia O'Shane Building"},
+      {"id": 8, "date": "Monday, 8 February", "event": "国际学生父母及监护人须知", "time": "上午11:00至下午12:45", "location": "Patricia O'Shane Building"},
+      {"id": 9, "date": "Monday, 8 February", "event": "Collaborative Art", "time": "11am - 4pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 10, "date": "Monday, 8 February", "event": "How to Draft a Pitch", "time": "12pm - 1pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 11, "date": "Monday, 8 February", "event": "Tote bag crafting", "time": "12pm - 2pm", "location": "Outside Sir John Clancy Auditorium"},
+      {"id": 12, "date": "Monday, 8 February", "event": "AI and Assignments", "time": "1.30pm - 2.30pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 13, "date": "Monday, 8 February", "event": "Your path to Employability", "time": "2.30pm - 3.30pm", "location": "Sir John Clancy Auditorium"},
+      {"id": 14, "date": "Monday, 8 February", "event": "UNSW Founders Showcase", "time": "3pm - 5pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 15, "date": "Monday, 8 February", "event": "Discover your Library: Introduction to Library services", "time": "3pm - 3.30pm", "location": "Online"},
+      {"id": 16, "date": "Tuesday, 9 February", "event": "Law & Justice Undergraduate Welcome", "time": "10am - 11am", "location": "Science Theatre"},
+      {"id": 17, "date": "Tuesday, 9 February", "event": "Medicine & Health Faculty Undergraduate Welcome", "time": "10am - 11am", "location": "Sir John Clancy Auditorium"},
+      {"id": 18, "date": "Tuesday, 9 February", "event": "Discover the Main Library part 1: Tour", "time": "10am - 10.45am", "location": "Help Zone, Main Library"},
+      {"id": 19, "date": "Tuesday, 9 February", "event": "myEnglish Week", "time": "10am - 4pm", "location": "Various locations & online"},
+      {"id": 20, "date": "Tuesday, 9 February", "event": "Coffee and Connect", "time": "10am - 11am", "location": "Michael Crouch Innovation Centre"},
+      {"id": 21, "date": "Tuesday, 9 February", "event": "Presentation Skills", "time": "10.30am - 11.30am", "location": "Michael Crouch Innovation Centre"},
+      {"id": 22, "date": "Tuesday, 9 February", "event": "School of Biomedical Sciences Welcome", "time": "10.30am - 11.30am", "location": "Labs 115/116, Wallace Wurth Building"},
+      {"id": 23, "date": "Tuesday, 9 February", "event": "Bachelor of Science and Bachelor of Advanced Science: The Essentials", "time": "10.30am - 11.30am", "location": "Mathews CATS 103"},
+      {"id": 24, "date": "Tuesday, 9 February", "event": "Academic Skills 101", "time": "11am - 12pm", "location": "Online"},
+      {"id": 25, "date": "Tuesday, 9 February", "event": "Discover the Main Library part 2: Intro to Library services", "time": "11am - 11.30am", "location": "Seminar Room 209, Level 2, Main Library"},
+      {"id": 26, "date": "Tuesday, 9 February", "event": "UNSW Law Society Welcome", "time": "11.15am - 12pm", "location": "Law Theatre G04"},
+      {"id": 27, "date": "Tuesday, 9 February", "event": "School of Health Sciences Welcome", "time": "11.30am - 12.30pm", "location": "Room 104, Patricia O'Shane Building"},
+      {"id": 28, "date": "Tuesday, 9 February", "event": "Leather workshop", "time": "11.30am - 12.30pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 29, "date": "Tuesday, 9 February", "event": "School of Mathematics and Statistics Welcome", "time": "11.30am - 1.30pm", "location": "Rex Vowels Theatre"},
+      {"id": 30, "date": "Tuesday, 9 February", "event": "How to write a great essay", "time": "12pm - 1pm", "location": "Online"},
+      {"id": 31, "date": "Tuesday, 9 February", "event": "Start Something with No Code", "time": "12pm - 1pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 32, "date": "Tuesday, 9 February", "event": "School of Population Health lunch & networking", "time": "12pm - 2pm", "location": "Health Translation Hub 00.208"},
+      {"id": 33, "date": "Tuesday, 9 February", "event": "Science Undergraduate Welcome", "time": "12pm - 1pm", "location": "Sir John Clancy Auditorium & online"},
+      {"id": 34, "date": "Tuesday, 9 February", "event": "Exercise Science/Physiotherapy and Exercise Physiology Welcome", "time": "1pm - 1.30pm", "location": "Room 103, Patricia O'Shane Building"},
+      {"id": 35, "date": "Tuesday, 9 February", "event": "BMedMD Welcome", "time": "1pm - 2pm", "location": "Room 104, Patricia O'Shane Building"},
+      {"id": 36, "date": "Tuesday, 9 February", "event": "Pharmacy Welcome", "time": "1pm - 2pm", "location": "Room G06, Patricia O'Shane Building"},
+      {"id": 37, "date": "Tuesday, 9 February", "event": "A Closer Look: The stories behind the Journey", "time": "1pm - 2pm", "location": "Help Zone, Main Library"},
+      {"id": 38, "date": "Tuesday, 9 February", "event": "Applied Exercise Science/Clinical Exercise Physiology Welcome", "time": "1pm - 1.30pm", "location": "Room 105, Patricia O'Shane Building"},
+      {"id": 39, "date": "Tuesday, 9 February", "event": "Dietetics & Food Innovation Welcome", "time": "1pm - 1.30pm", "location": "Room G05, Patricia O'Shane Building"},
+      {"id": 40, "date": "Tuesday, 9 February", "event": "Biological, Earth and Environmental Sciences Welcome", "time": "1.15pm - 2.15pm", "location": "Teaching Lab 6, Biological Sciences Building"},
+      {"id": 41, "date": "Tuesday, 9 February", "event": "Speed Friending", "time": "1.30pm - 2.30pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 42, "date": "Tuesday, 9 February", "event": "School of Chemistry Welcome", "time": "1.30pm - 2.30pm", "location": "June Griffith Building"},
+      {"id": 43, "date": "Tuesday, 9 February", "event": "Terrible Ideas Lite", "time": "1.30pm - 4pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 44, "date": "Tuesday, 9 February", "event": "Undergraduate School of Optometry and Vision Science Welcome", "time": "1.30pm - 3pm", "location": "Physics Theatre"},
+      {"id": 45, "date": "Tuesday, 9 February", "event": "School of Physics Welcome", "time": "1.30pm - 2.30pm", "location": "G59 Old Main Building"},
+      {"id": 46, "date": "Tuesday, 9 February", "event": "Biotechnology and Biomolecular Sciences Welcome", "time": "1.30pm - 3pm", "location": "Teaching Lab 1, Biological Sciences Building"},
+      {"id": 47, "date": "Tuesday, 9 February", "event": "Materials Science and Engineering Welcome", "time": "1.30pm - 2.30pm", "location": "Hilmer Building"},
+      {"id": 48, "date": "Tuesday, 9 February", "event": "Business Undergraduate Welcome", "time": "2pm - 4pm", "location": "Sir John Clancy Auditorium"},
+      {"id": 49, "date": "Tuesday, 9 February", "event": "MedSoc Welcome", "time": "2pm - 3pm", "location": "Patricia O'Shane 104"},
+      {"id": 50, "date": "Tuesday, 9 February", "event": "School of Psychology Welcome", "time": "2pm - 3.30pm", "location": "Mathews Theatres"},
+      {"id": 51, "date": "Tuesday, 9 February", "event": "Effective notetaking: How to take great notes", "time": "2pm - 3pm", "location": "Online"},
+      {"id": 52, "date": "Tuesday, 9 February", "event": "Peter Farrell Cup Info Session", "time": "3pm - 3.30pm", "location": "Level 1, Hilmer Building"},
+      {"id": 53, "date": "Tuesday, 9 February", "event": "UNSW trivia with the Library Peer Mentors", "time": "3pm - 4.30pm", "location": "Seminar Room 209, Level 2, Main Library"},
+      {"id": 54, "date": "Tuesday, 9 February", "event": "AI: After Hours", "time": "5pm - 7pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 55, "date": "Tuesday, 9 February", "event": "Makernight", "time": "5pm - 7pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 56, "date": "Tuesday, 9 February", "event": "Business Postgraduate Welcome", "time": "6pm - 8pm (doors open at 5.45pm)", "location": "Sir John Clancy Auditorium"},
+      {"id": 57, "date": "Wednesday, 10 February", "event": "School of Aviation Welcome", "time": "9am - 3pm", "location": "LG03, Wallace Wurth Building"},
+      {"id": 58, "date": "Wednesday, 10 February", "event": "Arts, Design & Architecture Undergraduate O-Week", "time": "10am - 1pm", "location": "Various"},
+      {"id": 59, "date": "Wednesday, 10 February", "event": "Coffee and Connect", "time": "10am - 11am", "location": "Michael Crouch Innovation Centre"},
+      {"id": 60, "date": "Wednesday, 10 February", "event": "myEnglish Week", "time": "10am - 4pm", "location": "Various locations & online"},
+      {"id": 61, "date": "Wednesday, 10 February", "event": "3D Magic", "time": "10.30am - 12.30pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 62, "date": "Wednesday, 10 February", "event": "Start Something with No Code", "time": "10.30am - 11.30am", "location": "Michael Crouch Innovation Centre"},
+      {"id": 63, "date": "Wednesday, 10 February", "event": "Discover the Law & Justice Library", "time": "11am - 12pm", "location": "Law & Justice Library"},
+      {"id": 64, "date": "Wednesday, 10 February", "event": "Critical Thinking 101", "time": "11am - 12pm", "location": "Online"},
+      {"id": 65, "date": "Wednesday, 10 February", "event": "Pitching 101", "time": "12pm - 1pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 66, "date": "Wednesday, 10 February", "event": "Robot Royale info session", "time": "12pm - 2pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 67, "date": "Wednesday, 10 February", "event": "Open Studio: Junk Journaling", "time": "12.45pm - 1.45pm", "location": "Seminar Room 506, Level 5, Main Library"},
+      {"id": 68, "date": "Wednesday, 10 February", "event": "Master of Laws Welcome", "time": "1pm - 2.15pm", "location": "Science Theatre"},
+      {"id": 69, "date": "Wednesday, 10 February", "event": "Can I build a business if I'm a creative?", "time": "1.30pm - 2.30pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 70, "date": "Wednesday, 10 February", "event": "Electronic Basics", "time": "1.30pm - 3.30pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 71, "date": "Wednesday, 10 February", "event": "Open Studio: Junk Journaling", "time": "2pm - 3pm", "location": "Seminar Room 506, Level 5, Main Library"},
+      {"id": 72, "date": "Wednesday, 10 February", "event": "Academic reading strategies", "time": "2pm - 3pm", "location": "Online"},
+      {"id": 73, "date": "Wednesday, 10 February", "event": "Discover the Main Library part 1: Tour", "time": "3pm - 3.45pm", "location": "Help Zone, Main Library"},
+      {"id": 74, "date": "Wednesday, 10 February", "event": "Forensic Mental Health Postgraduate Welcome", "time": "4pm - 5pm", "location": "Online"},
+      {"id": 75, "date": "Wednesday, 10 February", "event": "Student pitch comp", "time": "4pm - 6pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 76, "date": "Wednesday, 10 February", "event": "Arts, Design & Architecture Postgraduate O-Week", "time": "4pm - 6.30pm", "location": "Various"},
+      {"id": 77, "date": "Wednesday, 10 February", "event": "Discover the Main Library part 2: Intro to Library services", "time": "4pm - 4.40pm", "location": "Seminar Room 209, Level 2, Main Library & online"},
+      {"id": 78, "date": "Thursday, 11 February", "event": "Discover the Main Library part 1: Tour", "time": "10am - 10.45am", "location": "Help Zone, Main Library"},
+      {"id": 79, "date": "Thursday, 11 February", "event": "myEnglish Week", "time": "10am - 4pm", "location": "Various locations & online"},
+      {"id": 80, "date": "Thursday, 11 February", "event": "Coffee and Connect", "time": "10am - 11am", "location": "Michael Crouch Innovation Centre"},
+      {"id": 81, "date": "Thursday, 11 February", "event": "2050: Plot Twist", "time": "10.30am - 11.30am", "location": "Michael Crouch Innovation Centre"},
+      {"id": 82, "date": "Thursday, 11 February", "event": "Organisation basics: How to stay on top of things at uni", "time": "11am - 12pm", "location": "Online"},
+      {"id": 83, "date": "Thursday, 11 February", "event": "Discover the Main Library part 2: Intro to Library services", "time": "11am - 11.30am", "location": "Seminar Room 209, Level 2, Main Library"},
+      {"id": 84, "date": "Thursday, 11 February", "event": "Build your Personal Brand", "time": "12pm - 1pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 85, "date": "Thursday, 11 February", "event": "Juris Doctor Welcome Lunch", "time": "12.15pm - 1.45pm", "location": "Singapore Room 5, UNSW Roundhouse"},
+      {"id": 86, "date": "Thursday, 11 February", "event": "Health Data Science Welcome", "time": "1pm - 2pm", "location": "Health Translation Hub 01.002"},
+      {"id": 87, "date": "Thursday, 11 February", "event": "Behind the scenes: Exhibitions tour", "time": "1pm - 1.45pm", "location": "Help Zone, Main Library"},
+      {"id": 88, "date": "Thursday, 11 February", "event": "Engineering Undergraduate Welcome", "time": "1pm - 2pm", "location": "Sir John Clancy Auditorium"},
+      {"id": 89, "date": "Thursday, 11 February", "event": "AI, Beyond Software", "time": "1.30pm - 2.30pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 90, "date": "Thursday, 11 February", "event": "Find humanities resources fast", "time": "3pm - 3.40pm", "location": "Seminar Room 209, Level 2, Main Library & online"},
+      {"id": 91, "date": "Thursday, 11 February", "event": "Medicine & Health Postgraduate Welcome", "time": "3pm - 4pm", "location": "Patricia O'Shane G03 & online"},
+      {"id": 92, "date": "Thursday, 11 February", "event": "EF Hult Prize info session", "time": "3pm - 3.30pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 93, "date": "Thursday, 11 February", "event": "Student Startup Night", "time": "4pm - 6pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 94, "date": "Thursday, 11 February", "event": "School of Vision Science Welcome", "time": "4pm - 5pm", "location": "Online"},
+      {"id": 95, "date": "Thursday, 11 February", "event": "School of Biomedical Engineering Welcome", "time": "4.15pm - 5.15pm", "location": "Room 101, Civil Engineering Building"},
+      {"id": 96, "date": "Thursday, 11 February", "event": "Women's Health & Reproductive Medicine Welcome", "time": "4pm - 5pm", "location": "Patricia O'Shane G03"},
+      {"id": 97, "date": "Thursday, 11 February", "event": "School of Chemical Engineering Welcome", "time": "4.15pm - 5.15pm", "location": "G04 Law Theatre"},
+      {"id": 98, "date": "Thursday, 11 February", "event": "School of Civil & Environmental Engineering Welcome", "time": "4.15pm - 5.15pm", "location": "TBC"},
+      {"id": 99, "date": "Thursday, 11 February", "event": "School of Computer Science Engineering Welcome", "time": "4.15pm - 5.15pm", "location": "TBC"},
+      {"id": 100, "date": "Thursday, 11 February", "event": "School of Minerals and Energy Resources Engineering", "time": "4.15pm - 5.15pm", "location": "Old Main Building"},
+      {"id": 101, "date": "Thursday, 11 February", "event": "School of Mechanical & Manufacturing Engineering", "time": "4.15pm - 5.15pm", "location": "Room 202, Ainsworth Building"},
+      {"id": 102, "date": "Thursday, 11 February", "event": "School of Photovoltaic and Renewable Energy Engineering Welcome", "time": "4.15pm - 5.15pm", "location": "TBC"},
+      {"id": 103, "date": "Thursday, 11 February", "event": "Engineering Postgraduate Welcome", "time": "5.30pm - 6.30pm", "location": "Sir John Clancy Auditorium"},
+      {"id": 104, "date": "Thursday, 11 February", "event": "Engineering Postgraduate Networking", "time": "6.30pm - 7.30pm", "location": "Sir John Clancy Auditorium Foyer"},
+      {"id": 105, "date": "Friday, 12 February", "event": "Coogee to Bondi Walk", "time": "9am - 3.30pm", "location": "Coogee Beach Rainbow Walkway"},
+      {"id": 106, "date": "Friday, 12 February", "event": "Discover the Main Library part 1: Tour", "time": "10am - 10.45am", "location": "Help Zone, Main Library"},
+      {"id": 107, "date": "Friday, 12 February", "event": "Under 18 International Student Induction", "time": "10am - 3pm", "location": "Room G16, Tyree Energy Technologies Building"},
+      {"id": 108, "date": "Friday, 12 February", "event": "Discover the Main Library part 2: Intro to Library services", "time": "11am - 11.30am", "location": "Seminar Room 209, Level 2, Main Library"},
+      {"id": 109, "date": "Friday, 12 February", "event": "Getting started with your first assignment", "time": "11am - 12pm", "location": "Online"}
     ];
 
     const EVENTS_DATA = RAW_EVENTS.map(ev => ({
       ...ev,
-      url: buildDefaultEventUrl(ev.date, ev.event)
+      url: ev.url || buildDefaultEventUrl(ev.date, ev.event)
     }));
 
     const ORDERED_DAYS = [
@@ -650,7 +698,7 @@
       { key: "Friday, 12 February", shortDay: "FRI", dayNum: "12", month: "FEB", yearLabel: "Friday, 12 February 2027" }
     ];
 
-    const STORAGE_KEY = "unsw_oweek_planner_v2_state";
+    const STORAGE_KEY = "unsw_oweek_planner_v3";
 
     // Application State
     let state = {
@@ -660,11 +708,13 @@
       selectedDay: "ALL",
       searchQuery: "",
       hideStruck: false,
-      onlyClashes: false
+      clashFilterMode: "ALL" // "ALL" | "ANY" | "PARTIAL" | "SEVERE"
     };
 
     let editingUrlEventId = null;
 
+    // =========================================================================
+    // 1. TIME PARSING & TWO-TIER CLASH DETECTION ENGINE
     // =========================================================================
     // 1. TIME PARSING & REAL-TIME CLASH DETECTION ENGINE
     // =========================================================================
@@ -740,17 +790,30 @@
       return `${formatMinutes(startMins)} – ${formatMinutes(endMins)}`;
     }
 
-    // Pre-parse intervals once for all 108 events
+    function formatDurationMinutes(mins) {
+      if (mins <= 0) return "0m";
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      if (h > 0 && m > 0) return `${h}h ${m}m`;
+      if (h > 0) return `${h}h`;
+      return `${m}m`;
+    }
+
+    // Pre-parse intervals once for all 109 events
     const EVENT_INTERVALS_MAP = new Map();
     EVENTS_DATA.forEach(ev => {
       EVENT_INTERVALS_MAP.set(ev.id, parseTimeIntervals(ev.time));
     });
 
-    // Compute real-time clashes across active events (or optionally including struck events)
+    // Compute two-tier real-time clashes across active events (or optionally including struck events)
+    // Tier 1 (partial): 0 < maxOverlapMinutes <= 60 (Yellow highlight)
+    // Tier 2 (severe):  maxOverlapMinutes > 60 (Red highlight)
     function computeClashAnalysis(includeStruck = false) {
-      const eventClashInfo = new Map(); // id -> { clusterIds: [], conflictsWith: [{ id, event, time, overlap }] }
-      const clustersByDay = new Map(); // dayKey -> Array<{ clusterId, number, dayKey, events: [], windowStart, windowEnd, windowLabel }>
+      const eventClashInfo = new Map(); // id -> { clusterId, clusterNumber, severity, maxOverlapMinutes, maxOverlapLabel, conflictsWith }
+      const clustersByDay = new Map();
       let totalClashingEvents = 0;
+      let totalPartialEvents = 0;
+      let totalSevereEvents = 0;
       let totalClusters = 0;
 
       ORDERED_DAYS.forEach(dayObj => {
@@ -761,9 +824,9 @@
           return true;
         });
 
-        // Build adjacency list of overlapping events on this day
+        // Build adjacency list & pairwise overlap metadata
         const adj = new Map();
-        const pairOverlaps = new Map(); // "minId:maxId" -> [overlapStart, overlapEnd]
+        const pairOverlaps = new Map(); // "minId:maxId" -> { start, end, minutes }
 
         activeDayEvents.forEach(ev => adj.set(ev.id, new Set()));
 
@@ -777,25 +840,30 @@
 
             let overlapStart = Infinity;
             let overlapEnd = -Infinity;
-            let overlaps = false;
+            let totalOverlapMins = 0;
 
             for (const [sA, eA] of intsA) {
               for (const [sB, eB] of intsB) {
-                const start = Math.max(sA, sB);
-                const end = Math.min(eA, eB);
-                if (start < end) {
-                  overlaps = true;
-                  if (start < overlapStart) overlapStart = start;
-                  if (end > overlapEnd) overlapEnd = end;
+                const overlapMinutes = Math.max(0, Math.min(eA, eB) - Math.max(sA, sB));
+                if (overlapMinutes > 0) {
+                  totalOverlapMins += overlapMinutes;
+                  const s = Math.max(sA, sB);
+                  const e = Math.min(eA, eB);
+                  if (s < overlapStart) overlapStart = s;
+                  if (e > overlapEnd) overlapEnd = e;
                 }
               }
             }
 
-            if (overlaps) {
+            if (totalOverlapMins > 0) {
               adj.get(evA.id).add(evB.id);
               adj.get(evB.id).add(evA.id);
               const pairKey = `${evA.id}:${evB.id}`;
-              pairOverlaps.set(pairKey, [overlapStart, overlapEnd]);
+              pairOverlaps.set(pairKey, {
+                start: overlapStart,
+                end: overlapEnd,
+                minutes: totalOverlapMins
+              });
             }
           }
         }
@@ -809,7 +877,6 @@
           const neighbors = adj.get(ev.id);
           if (!neighbors || neighbors.size === 0) return;
 
-          // BFS to gather connected clash cluster
           const compIds = [];
           const queue = [ev.id];
           visited.add(ev.id);
@@ -829,19 +896,22 @@
           const clusterNumber = dayClusters.length + 1;
           const clusterId = `${dayObj.shortDay}-C${clusterNumber}`;
 
-          // Compute overall overlap span inside cluster
           let cStart = Infinity;
           let cEnd = -Infinity;
+          let clusterMaxOverlap = 0;
+
           for (let x = 0; x < compIds.length; x++) {
             for (let y = x + 1; y < compIds.length; y++) {
               const span = pairOverlaps.get(`${compIds[x]}:${compIds[y]}`);
               if (span) {
-                if (span[0] < cStart) cStart = span[0];
-                if (span[1] > cEnd) cEnd = span[1];
+                if (span.start < cStart) cStart = span.start;
+                if (span.end > cEnd) cEnd = span.end;
+                if (span.minutes > clusterMaxOverlap) clusterMaxOverlap = span.minutes;
               }
             }
           }
 
+          const clusterSeverity = clusterMaxOverlap > 60 ? "severe" : "partial";
           const clusterEvents = compIds.map(id => EVENTS_DATA.find(e => e.id === id));
 
           dayClusters.push({
@@ -852,28 +922,49 @@
             events: clusterEvents,
             windowStart: cStart,
             windowEnd: cEnd,
-            windowLabel: formatOverlapWindow(cStart, cEnd)
+            windowLabel: formatOverlapWindow(cStart, cEnd),
+            maxOverlapMinutes: clusterMaxOverlap,
+            maxOverlapLabel: formatDurationMinutes(clusterMaxOverlap),
+            severity: clusterSeverity
           });
 
-          // Populate per-event clash metadata
+          // Populate per-event two-tier severity metadata
           compIds.forEach(id => {
             totalClashingEvents++;
             const directNeighborIds = Array.from(adj.get(id)).sort((a, b) => a - b);
+            let maxOverlapMinutes = 0;
+
             const conflictsWith = directNeighborIds.map(otherId => {
               const otherEv = EVENTS_DATA.find(e => e.id === otherId);
               const pairKey = id < otherId ? `${id}:${otherId}` : `${otherId}:${id}`;
               const span = pairOverlaps.get(pairKey);
+              const mins = span ? span.minutes : 0;
+              if (mins > maxOverlapMinutes) maxOverlapMinutes = mins;
+
               return {
                 id: otherId,
                 event: otherEv.event,
                 time: otherEv.time,
-                overlap: span ? formatOverlapWindow(span[0], span[1]) : ""
+                overlapMinutes: mins,
+                overlapDuration: formatDurationMinutes(mins),
+                overlap: span ? formatOverlapWindow(span.start, span.end) : "",
+                severity: mins > 60 ? "severe" : "partial"
               };
             });
+
+            // Sort conflicts so longest overlap appears first
+            conflictsWith.sort((a, b) => b.overlapMinutes - a.overlapMinutes);
+
+            const severity = maxOverlapMinutes > 60 ? "severe" : "partial";
+            if (severity === "severe") totalSevereEvents++;
+            else totalPartialEvents++;
 
             eventClashInfo.set(id, {
               clusterId,
               clusterNumber,
+              severity,
+              maxOverlapMinutes,
+              maxOverlapLabel: formatDurationMinutes(maxOverlapMinutes),
               conflictsWith
             });
           });
@@ -887,6 +978,8 @@
         eventClashInfo,
         clustersByDay,
         totalClashingEvents,
+        totalPartialEvents,
+        totalSevereEvents,
         totalClusters
       };
     }
@@ -957,6 +1050,30 @@
     // 3. MAIN SCHEDULE TABLE RENDERING & INTERACTIONS
     // =========================================================================
 
+    function syncClashModeButtons() {
+      document.querySelectorAll(".clash-mode-btn").forEach(btn => {
+        const mode = btn.getAttribute("data-clash-mode");
+        const active = mode === state.clashFilterMode;
+        if (mode === "ALL") {
+          btn.className = active
+            ? "clash-mode-btn px-2.5 py-1 rounded-lg font-semibold bg-stone-900 text-white transition cursor-pointer"
+            : "clash-mode-btn px-2.5 py-1 rounded-lg font-medium text-stone-600 hover:text-stone-900 transition cursor-pointer";
+        } else if (mode === "ANY") {
+          btn.className = active
+            ? "clash-mode-btn px-2.5 py-1 rounded-lg font-semibold bg-stone-800 text-amber-300 transition cursor-pointer"
+            : "clash-mode-btn px-2.5 py-1 rounded-lg font-medium text-stone-600 hover:text-stone-900 transition cursor-pointer";
+        } else if (mode === "PARTIAL") {
+          btn.className = active
+            ? "clash-mode-btn px-2.5 py-1 rounded-lg font-semibold bg-yellow-400 text-stone-950 transition cursor-pointer"
+            : "clash-mode-btn px-2.5 py-1 rounded-lg font-medium text-yellow-900 hover:bg-yellow-100/80 transition cursor-pointer";
+        } else if (mode === "SEVERE") {
+          btn.className = active
+            ? "clash-mode-btn px-2.5 py-1 rounded-lg font-semibold bg-red-600 text-white transition cursor-pointer"
+            : "clash-mode-btn px-2.5 py-1 rounded-lg font-medium text-red-900 hover:bg-red-100/80 transition cursor-pointer";
+        }
+      });
+    }
+
     function updateCounters(clashData) {
       const total = EVENTS_DATA.length;
       const deletedCount = state.deletedIds.size;
@@ -973,21 +1090,38 @@
       const clashPill = document.getElementById("clash-filter-pill");
       const clashDot = document.getElementById("clash-pill-dot");
       const clashLabel = document.getElementById("count-clashes");
+      const partialPill = document.getElementById("partial-filter-pill");
+      const severePill = document.getElementById("severe-filter-pill");
+
       const nClashes = clashData.totalClashingEvents;
+      const nPartial = clashData.totalPartialEvents;
+      const nSevere = clashData.totalSevereEvents;
 
       clashLabel.textContent = `${nClashes} ${nClashes === 1 ? "Clash" : "Clashes"}`;
+      document.getElementById("count-partial").textContent = `${nPartial} Partial`;
+      document.getElementById("count-severe").textContent = `${nSevere} Major`;
 
       if (nClashes > 0) {
-        clashPill.className = state.onlyClashes
-          ? "flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition cursor-pointer bg-rose-600 border-rose-700 text-white shadow-2xs"
-          : "flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition cursor-pointer bg-rose-50 border-rose-200 text-rose-800 hover:bg-rose-100";
-        clashDot.className = state.onlyClashes
-          ? "w-2 h-2 rounded-full bg-white"
-          : "w-2 h-2 rounded-full bg-rose-500 animate-pulse";
+        clashPill.className = state.clashFilterMode === "ANY"
+          ? "flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition cursor-pointer bg-stone-900 border-stone-900 text-white shadow-2xs"
+          : "flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition cursor-pointer bg-stone-100 border-stone-300 text-stone-800 hover:bg-stone-200/70";
+        clashDot.className = state.clashFilterMode === "ANY"
+          ? "w-2 h-2 rounded-full bg-amber-400"
+          : "w-2 h-2 rounded-full bg-stone-600";
       } else {
         clashPill.className = "flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition cursor-pointer bg-emerald-50 border-emerald-200 text-emerald-800";
         clashDot.className = "w-2 h-2 rounded-full bg-emerald-500";
       }
+
+      partialPill.className = state.clashFilterMode === "PARTIAL"
+        ? "flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition cursor-pointer bg-yellow-400 border-yellow-500 text-stone-950 shadow-2xs"
+        : "flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition cursor-pointer bg-yellow-50 border-yellow-300 text-yellow-900 hover:bg-yellow-100";
+
+      severePill.className = state.clashFilterMode === "SEVERE"
+        ? "flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition cursor-pointer bg-red-600 border-red-700 text-white shadow-2xs"
+        : "flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition cursor-pointer bg-red-50 border-red-300 text-red-900 hover:bg-red-100";
+
+      syncClashModeButtons();
     }
 
     function toggleStrike(id) {
@@ -1005,14 +1139,14 @@
         rowEl.style.transition = "opacity 210ms ease, transform 210ms ease, background-color 210ms ease";
         rowEl.style.opacity = "0";
         rowEl.style.transform = "translateX(8px)";
-        rowEl.style.backgroundColor = "#FFF1F2";
+        rowEl.style.backgroundColor = "#FEF2F2";
       }
       setTimeout(() => {
         state.deletedIds.add(id);
         state.struckIds.delete(id);
         saveState();
         render();
-        showToast("Event removed from view", "🗑");
+        showToast("Event deleted from view", "🗑");
       }, 200);
     }
 
@@ -1038,11 +1172,13 @@
           const isStruck = state.struckIds.has(ev.id);
           if (state.hideStruck && isStruck) return false;
 
-          const evClash = clashData.eventClashInfo.get(ev.id);
-          if (state.onlyClashes && !evClash) return false;
+          const evClash = !isStruck ? clashData.eventClashInfo.get(ev.id) : null;
+          if (state.clashFilterMode === "ANY" && !evClash) return false;
+          if (state.clashFilterMode === "PARTIAL" && (!evClash || evClash.severity !== "partial")) return false;
+          if (state.clashFilterMode === "SEVERE" && (!evClash || evClash.severity !== "severe")) return false;
 
           if (query) {
-            const clashTag = evClash ? evClash.clusterId.toLowerCase() : "";
+            const clashTag = evClash ? `${evClash.clusterId} ${evClash.severity}` : "";
             const hay = `${ev.event} ${ev.location} ${ev.time} ${clashTag}`.toLowerCase();
             if (!hay.includes(query)) return false;
           }
@@ -1052,52 +1188,97 @@
         if (dayEvents.length === 0) return;
         totalVisibleRows += dayEvents.length;
 
-        const dayClusters = clashData.clustersByDay.get(dayObj.key) || [];
-        const dayClashCount = dayEvents.filter(ev => clashData.eventClashInfo.has(ev.id)).length;
+        const dayPartialCount = dayEvents.filter(ev => {
+          if (state.struckIds.has(ev.id)) return false;
+          const c = clashData.eventClashInfo.get(ev.id);
+          return c && c.severity === "partial";
+        }).length;
+
+        const daySevereCount = dayEvents.filter(ev => {
+          if (state.struckIds.has(ev.id)) return false;
+          const c = clashData.eventClashInfo.get(ev.id);
+          return c && c.severity === "severe";
+        }).length;
 
         const rowsHtml = dayEvents.map(ev => {
           const isStruck = state.struckIds.has(ev.id);
           const isOnline = ev.location.toLowerCase().includes("online");
-          const evClash = clashData.eventClashInfo.get(ev.id);
-          const hasClash = !isStruck && Boolean(evClash);
+          const evClash = !isStruck ? clashData.eventClashInfo.get(ev.id) : null;
+          const isSevere = evClash && evClash.severity === "severe";
+          const isPartial = evClash && evClash.severity === "partial";
           const eventUrl = getEventUrl(ev);
           const isCustomUrl = Boolean(state.customUrls[ev.id]);
 
           let rowClasses = "bg-white hover:bg-amber-50/40 text-ink";
+          let rowInlineStyle = "";
           if (isStruck) {
             rowClasses = "bg-stone-100/85 text-stone-400 opacity-70";
-          } else if (hasClash) {
-            rowClasses = "bg-rose-50/45 hover:bg-rose-50/80 text-ink border-l-4 border-l-rose-500";
+          } else if (isSevere) {
+            rowClasses = "hover:brightness-[0.98] text-ink";
+            rowInlineStyle = "background-color: #FEF2F2; border-left: 4px solid #DC2626;";
+          } else if (isPartial) {
+            rowClasses = "hover:brightness-[0.98] text-ink";
+            rowInlineStyle = "background-color: #FEFCE8; border-left: 4px solid #EAB308;";
           }
 
           const textStrikeClass = isStruck ? "line-through decoration-stone-400 decoration-2" : "";
 
-          // Conflict sub-caption for clashing rows
+          // Conflict sub-caption & tooltip for two-tier clashing rows
           let clashBannerHtml = "";
-          if (hasClash && evClash) {
-            const previewNames = evClash.conflictsWith.slice(0, 3).map(c => c.event).join("; ");
-            const extraCount = evClash.conflictsWith.length - 3;
+          if (evClash) {
+            const tooltipLines = evClash.conflictsWith
+              .map(c => `• ${c.event} (${c.time}) — ${c.overlapDuration} (${c.overlapMinutes} mins)`)
+              .join("\n");
+            const tooltipText = `Overlapping sessions (${evClash.clusterId}):\n${tooltipLines}`;
+
+            const previewNames = evClash.conflictsWith
+              .slice(0, 2)
+              .map(c => `${c.event} (${c.overlapDuration})`)
+              .join("; ");
+            const extraCount = evClash.conflictsWith.length - 2;
             const extraSuffix = extraCount > 0 ? ` (+${extraCount} more)` : "";
-            clashBannerHtml = `
-              <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-rose-700">
-                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-100 border border-rose-300 text-rose-900 font-mono text-[10px] font-bold">
-                  ⚠ CLASH ${escapeHTML(evClash.clusterId)}
-                </span>
-                <span class="leading-snug">
-                  Overlaps with <strong class="font-semibold">${escapeHTML(previewNames)}${escapeHTML(extraSuffix)}</strong>
-                </span>
-              </div>
-            `;
+
+            if (isSevere) {
+              clashBannerHtml = `
+                <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-red-800">
+                  <span title="${escapeHTML(tooltipText)}" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-red-100 border border-red-300 text-red-900 font-mono text-[10px] font-bold cursor-help">
+                    &gt;1h Clash &bull; ${escapeHTML(evClash.maxOverlapLabel)} (${escapeHTML(evClash.clusterId)})
+                  </span>
+                  <span class="leading-snug">
+                    Overlaps with <strong class="font-semibold">${escapeHTML(previewNames)}${escapeHTML(extraSuffix)}</strong>
+                  </span>
+                </div>
+              `;
+            } else {
+              clashBannerHtml = `
+                <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-yellow-900">
+                  <span title="${escapeHTML(tooltipText)}" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-yellow-100 border border-yellow-400 text-yellow-950 font-mono text-[10px] font-bold cursor-help">
+                    Partial &bull; ${escapeHTML(evClash.maxOverlapLabel)} (${escapeHTML(evClash.clusterId)})
+                  </span>
+                  <span class="leading-snug">
+                    Overlaps with <strong class="font-semibold">${escapeHTML(previewNames)}${escapeHTML(extraSuffix)}</strong>
+                  </span>
+                </div>
+              `;
+            }
           }
 
+          const timeTextClass = isStruck
+            ? "text-stone-400 line-through"
+            : isSevere
+              ? "text-red-900 font-semibold"
+              : isPartial
+                ? "text-yellow-950 font-semibold"
+                : "text-stone-700 font-medium";
+
           return `
-            <tr data-id="${ev.id}" class="border-b border-borderWarm last:border-b-0 transition-colors duration-150 ${rowClasses}">
+            <tr data-id="${ev.id}" style="${rowInlineStyle}" class="border-b border-borderWarm last:border-b-0 transition-colors duration-150 ${rowClasses}">
               <!-- Time Column -->
-              <td class="py-3.5 px-4 sm:px-5 align-top font-mono text-xs sm:text-[13px] sm:w-52 ${isStruck ? 'text-stone-400 line-through' : hasClash ? 'text-rose-900 font-semibold' : 'text-stone-700 font-medium'}">
+              <td class="py-3.5 px-4 sm:px-5 align-top font-mono text-xs sm:text-[13px] sm:w-52 ${timeTextClass}">
                 <div class="whitespace-normal leading-snug">${escapeHTML(ev.time)}</div>
               </td>
 
-              <!-- Event Title Hyperlink & Clash Info Column -->
+              <!-- Event Title Hyperlink & Two-Tier Clash Info Column -->
               <td class="py-3.5 px-4 align-top">
                 <div class="flex items-start gap-1.5">
                   <a
@@ -1190,13 +1371,16 @@
           `;
         }).join("");
 
-        const dayClashBadge = dayClashCount > 0
-          ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-200">
-               ⚠ ${dayClashCount} clashing (${dayClusters.length} ${dayClusters.length === 1 ? 'group' : 'groups'})
-             </span>`
-          : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-               ✓ No clashes
-             </span>`;
+        let dayBadges = [];
+        if (daySevereCount > 0) {
+          dayBadges.push(`<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-900 border border-red-300">Red &gt;1h: ${daySevereCount}</span>`);
+        }
+        if (dayPartialCount > 0) {
+          dayBadges.push(`<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-yellow-100 text-yellow-950 border border-yellow-400">Yellow &le;1h: ${dayPartialCount}</span>`);
+        }
+        if (dayBadges.length === 0) {
+          dayBadges.push(`<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">✓ No clashes</span>`);
+        }
 
         htmlChunks.push(`
           <section class="bg-white border border-borderWarm rounded-2xl overflow-hidden shadow-xs">
@@ -1212,8 +1396,8 @@
                   <p class="text-xs text-stone-500 font-medium">${dayEvents.length} ${dayEvents.length === 1 ? 'event' : 'events'} shown</p>
                 </div>
               </div>
-              <div>
-                ${dayClashBadge}
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${dayBadges.join("")}
               </div>
             </div>
 
@@ -1262,7 +1446,9 @@
             time: ev.time,
             location: ev.location,
             url: getEventUrl(ev),
-            clashGroup: evClash ? evClash.clusterId : null
+            clashGroup: evClash ? evClash.clusterId : null,
+            clashSeverity: evClash ? evClash.severity : null,
+            maxOverlapMinutes: evClash ? evClash.maxOverlapMinutes : 0
           };
         });
 
@@ -1340,7 +1526,7 @@
       const badgeEl = document.getElementById("latex-event-badge");
 
       sheetEl.classList.toggle("compact-mode", compactLayout);
-      badgeEl.textContent = `${selectedEvents.length} events • ${clashData.totalClashingEvents} clashing`;
+      badgeEl.textContent = `${selectedEvents.length} events • ${clashData.totalSevereEvents} >1h • ${clashData.totalPartialEvents} ≤1h`;
 
       const todayLabel = new Date().toLocaleDateString("en-AU", {
         day: "numeric",
@@ -1348,7 +1534,7 @@
         year: "numeric"
       });
 
-      // Build Structured Clash Diagnostic Section
+      // Build Structured Two-Tier Clash Diagnostic Section
       let clashDiagnosticHtml = "";
       if (showClashes) {
         if (clashData.totalClusters > 0) {
@@ -1356,20 +1542,28 @@
           ORDERED_DAYS.forEach(dayObj => {
             const clusters = clashData.clustersByDay.get(dayObj.key) || [];
             clusters.forEach(cl => {
+              const isSevereCluster = cl.severity === "severe";
+              const accentColor = isSevereCluster ? "#991B1B" : "#854D0E";
+              const pillBg = isSevereCluster ? "#FEE2E2" : "#FEF9C3";
+              const pillBorder = isSevereCluster ? "#FCA5A5" : "#FDE047";
+              const tierLabel = isSevereCluster
+                ? `RED &gt;1h CLASH (${escapeHTML(cl.maxOverlapLabel)})`
+                : `YELLOW PARTIAL &le;1h (${escapeHTML(cl.maxOverlapLabel)})`;
+
               const eventLinksHtml = cl.events.map(ev => {
                 const url = getEventUrl(ev);
                 return `<a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer" class="latex-link" style="font-weight: 600;">${escapeHTML(ev.event)} &#8599;</a> <span style="font-family: 'JetBrains Mono', monospace; font-size: 8.5pt; color: #57534E;">(${escapeHTML(ev.time)})</span>`;
-              }).join(" <span style='color:#BE123C; font-weight:700;'>&times;</span> ");
+              }).join(` <span style='color:${accentColor}; font-weight:700;'>&times;</span> `);
 
               clusterItemsHtml += `
-                <div style="padding: 5px 0; border-bottom: 0.4pt dashed #FECDD3;">
+                <div style="padding: 5px 0; border-bottom: 0.4pt dashed #E7E5E4;">
                   <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px;">
-                    <span style="font-weight: 700; color: #881337; font-size: 9.75pt;">
-                      <span style="font-family: 'JetBrains Mono', monospace; font-size: 8.25pt; background: #FFE4E6; border: 0.5pt solid #FDA4AF; padding: 1px 5px; border-radius: 3px; margin-right: 5px;">${escapeHTML(cl.clusterId)}</span>
-                      ${escapeHTML(dayObj.key)} &mdash; Clash #${cl.clusterNumber}
+                    <span style="font-weight: 700; color: ${accentColor}; font-size: 9.75pt;">
+                      <span style="font-family: 'JetBrains Mono', monospace; font-size: 8pt; background: ${pillBg}; border: 0.5pt solid ${pillBorder}; color: ${accentColor}; padding: 1px 5px; border-radius: 3px; margin-right: 5px;">${escapeHTML(cl.clusterId)} &bull; ${tierLabel}</span>
+                      ${escapeHTML(dayObj.key)}
                     </span>
-                    <span style="font-family: 'JetBrains Mono', monospace; font-size: 8.5pt; color: #9F1239; font-weight: 600;">
-                      Overlap: ${escapeHTML(cl.windowLabel)}
+                    <span style="font-family: 'JetBrains Mono', monospace; font-size: 8.5pt; color: ${accentColor}; font-weight: 600;">
+                      Window: ${escapeHTML(cl.windowLabel)}
                     </span>
                   </div>
                   <div style="margin-top: 2px; font-size: 9.5pt; color: #1C1917;">
@@ -1381,12 +1575,15 @@
           });
 
           clashDiagnosticHtml = `
-            <aside class="latex-clash-box" style="margin: 0.9rem 0 1.25rem 0; border: 0.8pt solid #FDA4AF; border-left: 3.5pt solid #BE123C; background-color: #FFF7F8; padding: 10px 13px;">
-              <div style="display: flex; justify-content: space-between; align-items: baseline; border-bottom: 0.6pt solid #FECDD3; padding-bottom: 4px; margin-bottom: 4px;">
-                <strong style="font-size: 10.5pt; color: #881337; letter-spacing: 0.01em;">
-                  &#9888; Schedule Clash Diagnostic (${clashData.totalClusters} ${clashData.totalClusters === 1 ? 'Conflict Group' : 'Conflict Groups'} &bull; ${clashData.totalClashingEvents} Sessions)
+            <aside class="latex-clash-box" style="margin: 0.9rem 0 1.25rem 0; border: 0.8pt solid #D6D3D1; border-left: 3.5pt solid #DC2626; background-color: #FAF9F6; padding: 10px 13px;">
+              <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; border-bottom: 0.6pt solid #D6D3D1; padding-bottom: 4px; margin-bottom: 4px; gap: 6px;">
+                <strong style="font-size: 10.5pt; color: #1C1917; letter-spacing: 0.01em;">
+                  Schedule Clash Diagnostic (${clashData.totalSevereEvents} Major &gt;1h &bull; ${clashData.totalPartialEvents} Partial &le;1h)
                 </strong>
-                <span style="font-size: 8.5pt; color: #9F1239; font-style: italic;">Click any session to inspect details</span>
+                <span style="font-size: 8.25pt; color: #57534E;">
+                  <span style="background:#FEF2F2; border-left:2.5pt solid #DC2626; padding:0 4px;">Red: &gt;1h</span> &nbsp;
+                  <span style="background:#FEFCE8; border-left:2.5pt solid #EAB308; padding:0 4px;">Yellow: &le;1h</span>
+                </span>
               </div>
               ${clusterItemsHtml}
             </aside>
@@ -1409,45 +1606,78 @@
         if (dayEvents.length === 0) return;
         sectionNumber++;
 
-        const dayClashCount = dayEvents.filter(ev => clashData.eventClashInfo.has(ev.id)).length;
-        const dayClashTag = dayClashCount > 0
-          ? `<span style="font-family: 'JetBrains Mono', monospace; font-size: 8pt; font-weight: 600; color: #9F1239; background: #FFE4E6; border: 0.5pt solid #FDA4AF; padding: 1px 6px; border-radius: 3px; margin-left: 8px;">${dayClashCount} CLASHING</span>`
-          : "";
+        const daySevere = dayEvents.filter(ev => {
+          const c = clashData.eventClashInfo.get(ev.id);
+          return c && c.severity === "severe";
+        }).length;
+
+        const dayPartial = dayEvents.filter(ev => {
+          const c = clashData.eventClashInfo.get(ev.id);
+          return c && c.severity === "partial";
+        }).length;
+
+        let dayClashTags = "";
+        if (daySevere > 0) {
+          dayClashTags += `<span style="font-family: 'JetBrains Mono', monospace; font-size: 7.75pt; font-weight: 700; color: #991B1B; background: #FEE2E2; border: 0.5pt solid #FCA5A5; padding: 1px 6px; border-radius: 3px; margin-left: 8px;">${daySevere} &gt;1h CLASH</span>`;
+        }
+        if (dayPartial > 0) {
+          dayClashTags += `<span style="font-family: 'JetBrains Mono', monospace; font-size: 7.75pt; font-weight: 700; color: #854D0E; background: #FEF9C3; border: 0.5pt solid #FDE047; padding: 1px 6px; border-radius: 3px; margin-left: 6px;">${dayPartial} PARTIAL</span>`;
+        }
 
         const rowsHtml = dayEvents.map(ev => {
           const isStruck = state.struckIds.has(ev.id);
           const evClash = clashData.eventClashInfo.get(ev.id);
-          const hasClash = Boolean(evClash);
+          const isSevere = evClash && evClash.severity === "severe";
+          const isPartial = evClash && evClash.severity === "partial";
           const eventUrl = getEventUrl(ev);
 
-          const rowClass = hasClash ? 'class="latex-row-clash"' : "";
+          const rowClass = isSevere
+            ? 'class="latex-row-severe"'
+            : isPartial
+              ? 'class="latex-row-partial"'
+              : "";
           const strikeStyle = isStruck ? 'style="text-decoration: line-through; color: #666666;"' : "";
           const boxChar = isStruck ? "&#9746;" : "&#9744;";
 
           let clashCellHtml = `<span style="color: #78716C; font-size: 8.75pt;">&mdash;</span>`;
-          if (hasClash && evClash) {
-            const conflictNames = evClash.conflictsWith.map(c => c.event).join("; ");
-            clashCellHtml = `
-              <div style="font-family: 'JetBrains Mono', monospace; font-size: 7.75pt; font-weight: 700; color: #9F1239;">
-                [${escapeHTML(evClash.clusterId)}]
-              </div>
-              <div style="font-size: 8.5pt; color: #881337; line-height: 1.25; margin-top: 1px;">
-                Conflicts with: ${escapeHTML(conflictNames)}
-              </div>
-            `;
+          if (evClash) {
+            const conflictNames = evClash.conflictsWith
+              .map(c => `${c.event} (${c.overlapDuration})`)
+              .join("; ");
+            if (isSevere) {
+              clashCellHtml = `
+                <div style="font-family: 'JetBrains Mono', monospace; font-size: 7.5pt; font-weight: 700; color: #991B1B;">
+                  [&gt;1h CLASH &bull; ${escapeHTML(evClash.clusterId)}]
+                </div>
+                <div style="font-size: 8.25pt; color: #7F1D1D; line-height: 1.25; margin-top: 1px;">
+                  Overlaps: ${escapeHTML(conflictNames)}
+                </div>
+              `;
+            } else {
+              clashCellHtml = `
+                <div style="font-family: 'JetBrains Mono', monospace; font-size: 7.5pt; font-weight: 700; color: #854D0E;">
+                  [PARTIAL &bull; ${escapeHTML(evClash.clusterId)}]
+                </div>
+                <div style="font-size: 8.25pt; color: #713F12; line-height: 1.25; margin-top: 1px;">
+                  Overlaps: ${escapeHTML(conflictNames)}
+                </div>
+              `;
+            }
           }
+
+          const timeColor = isSevere ? "#991B1B" : isPartial ? "#854D0E" : "#292524";
 
           return `
             <tr ${rowClass} ${strikeStyle}>
               <td style="width: 24px; text-align: center;">${boxChar}</td>
-              <td style="width: 132px; font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 8.5pt; color: ${hasClash ? '#881337' : '#292524'};">${escapeHTML(ev.time)}</td>
+              <td style="width: 132px; font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 8.5pt; color: ${timeColor};">${escapeHTML(ev.time)}</td>
               <td>
                 <a href="${escapeHTML(eventUrl)}" target="_blank" rel="noopener noreferrer" class="latex-link" style="font-weight: 700;">
                   ${escapeHTML(ev.event)} <span style="font-size: 8pt; color: #B45309;">&#8599;</span>
                 </a>
               </td>
               <td style="width: 165px; color: #292524;">${escapeHTML(ev.location)}</td>
-              <td style="width: 165px;">${clashCellHtml}</td>
+              <td style="width: 170px;">${clashCellHtml}</td>
             </tr>
           `;
         }).join("");
@@ -1458,7 +1688,7 @@
               <span>
                 ${sectionNumber}.&ensp;${escapeHTML(dayObj.yearLabel)}
                 <span style="font-weight: 400; font-size: 9.75pt; color: #57534E; margin-left: 4px;">(${dayEvents.length} ${dayEvents.length === 1 ? "session" : "sessions"})</span>
-                ${dayClashTag}
+                ${dayClashTags}
               </span>
             </h2>
             <table class="latex-booktabs">
@@ -1468,7 +1698,7 @@
                   <th style="width: 132px;">Time</th>
                   <th>Event &amp; Direct Link</th>
                   <th style="width: 165px;">Venue</th>
-                  <th style="width: 165px;">Notes / Clash</th>
+                  <th style="width: 170px;">Notes / Clash</th>
                 </tr>
               </thead>
               <tbody>
@@ -1503,7 +1733,7 @@
           </div>
           <div style="border-top: 0.6pt solid #D6D3D1; border-bottom: 1.5pt solid #141210; padding: 5px 8px; background-color: #FAF9F6; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 9pt; color: #292524;">
             <span><strong>Selected:</strong> ${selectedEvents.length} sessions</span>
-            <span><strong>Clashes:</strong> ${clashData.totalClashingEvents} sessions (${clashData.totalClusters} groups)</span>
+            <span><strong>Overlaps:</strong> ${clashData.totalSevereEvents} Major (&gt;1h) &bull; ${clashData.totalPartialEvents} Partial (&le;1h)</span>
             <span><a href="${UNSW_BASE_URL}" target="_blank" rel="noopener noreferrer" class="latex-link">UNSW O-Week Portal &#8599;</a></span>
           </div>
         </header>
@@ -1539,9 +1769,11 @@
         "\\usepackage[colorlinks=true,urlcolor=unswAmber,linkcolor=unswCrimson]{hyperref}",
         "\\setmainfont{Latin Modern Roman}",
         "\\definecolor{unswAmber}{HTML}{92400E}",
-        "\\definecolor{unswCrimson}{HTML}{9F1239}",
-        "\\definecolor{clashTint}{HTML}{FFF4F4}",
-        "\\definecolor{diagTint}{HTML}{FFF7F8}",
+        "\\definecolor{unswCrimson}{HTML}{991B1B}",
+        "\\definecolor{unswYellowText}{HTML}{854D0E}",
+        "\\definecolor{clashred}{HTML}{FEF2F2}",
+        "\\definecolor{clashyellow}{HTML}{FEFCE8}",
+        "\\definecolor{diagTint}{HTML}{FAF9F6}",
         "\\setlength{\\parindent}{0pt}",
         "",
         "\\title{\\textbf{UNSW O-Week Personal Itinerary}}",
@@ -1553,21 +1785,26 @@
         "\\vspace{-1.6em}",
         "\\hrule",
         "\\vspace{0.7em}",
-        `\\small\\textbf{Summary:} ${selectedEvents.length} selected sessions $\\cdot$ ${clashData.totalClashingEvents} clashing sessions (${clashData.totalClusters} groups) $\\cdot$ \\href{${UNSW_BASE_URL}}{Official UNSW O-Week Portal}\\normalsize`,
+        `\\small\\textbf{Summary:} ${selectedEvents.length} selected sessions $\\cdot$ ${clashData.totalSevereEvents} major clashes ($>$1h) $\\cdot$ ${clashData.totalPartialEvents} partial overlaps ($\\le$1h) $\\cdot$ \\href{${UNSW_BASE_URL}}{Official UNSW O-Week Portal}\\normalsize`,
         ""
       ];
 
       if (showClashes && clashData.totalClusters > 0) {
         texLines.push("\\vspace{0.8em}");
         texLines.push("\\noindent\\fcolorbox{unswCrimson}{diagTint}{\\parbox{\\dimexpr\\linewidth-2\\fboxsep-2\\fboxrule}{");
-        texLines.push(`\\textbf{\\textcolor{unswCrimson}{Schedule Clash Diagnostic (${clashData.totalClusters} Conflict Groups)}}\\\\[3pt]`);
+        texLines.push(`\\textbf{Schedule Clash Diagnostic (${clashData.totalSevereEvents} Major $>$1h $\\cdot$ ${clashData.totalPartialEvents} Partial $\\le$1h)}\\\\[3pt]`);
         ORDERED_DAYS.forEach(dayObj => {
           const clusters = clashData.clustersByDay.get(dayObj.key) || [];
           clusters.forEach(cl => {
+            const isSevere = cl.severity === "severe";
+            const colorMacro = isSevere ? "unswCrimson" : "unswYellowText";
+            const tierTag = isSevere
+              ? `RED $>$1h (${escapeLaTeX(cl.maxOverlapLabel)})`
+              : `YELLOW PARTIAL $\\le$1h (${escapeLaTeX(cl.maxOverlapLabel)})`;
             const items = cl.events
               .map(ev => `\\href{${escapeLaTeXUrl(getEventUrl(ev))}}{\\textbf{${escapeLaTeX(ev.event)}}} (\\texttt{${escapeLaTeX(ev.time)}})`)
               .join(" $\\times$ ");
-            texLines.push(`\\texttt{[${escapeLaTeX(cl.clusterId)}]} \\textbf{${escapeLaTeX(dayObj.key)}} (Overlap: ${escapeLaTeX(cl.windowLabel)}): ${items}\\\\[2pt]`);
+            texLines.push(`\\textcolor{${colorMacro}}{\\texttt{[${escapeLaTeX(cl.clusterId)} $\\cdot$ ${tierTag}]}} \\textbf{${escapeLaTeX(dayObj.key)}} (Window: ${escapeLaTeX(cl.windowLabel)}): ${items}\\\\[2pt]`);
           });
         });
         texLines.push("}}");
@@ -1580,7 +1817,7 @@
         if (dayEvents.length === 0) return;
 
         texLines.push(`\\section*{${escapeLaTeX(dayObj.yearLabel)} (${dayEvents.length} sessions)}`);
-        texLines.push("\\begin{longtable}{@{} c p{3.3cm} p{5.8cm} p{3.8cm} p{3.4cm} @{}}");
+        texLines.push("\\begin{longtable}{@{} c p{3.3cm} p{5.7cm} p{3.7cm} p{3.6cm} @{}}");
         texLines.push("\\toprule");
         texLines.push("\\textbf{\\checkmark} & \\textbf{Time} & \\textbf{Event \\& Direct Link} & \\textbf{Venue} & \\textbf{Notes / Clash} \\\\");
         texLines.push("\\midrule");
@@ -1592,14 +1829,24 @@
           const isStruck = state.struckIds.has(ev.id);
           const evClash = clashData.eventClashInfo.get(ev.id);
           const box = isStruck ? "$\\boxtimes$" : "$\\square$";
-          const rowPrefix = evClash ? "\\rowcolor{clashTint} " : "";
+          let rowPrefix = "";
+          if (evClash) {
+            rowPrefix = evClash.severity === "severe" ? "\\rowcolor{clashred} " : "\\rowcolor{clashyellow} ";
+          }
           const timeTex = `\\texttt{\\small ${escapeLaTeX(ev.time)}}`;
           const linkedTitle = `\\href{${escapeLaTeXUrl(getEventUrl(ev))}}{\\textbf{${escapeLaTeX(ev.event)}}}`;
           const eventTex = isStruck ? `\\sout{${linkedTitle}}` : linkedTitle;
           const locTex = isStruck ? `\\sout{${escapeLaTeX(ev.location)}}` : escapeLaTeX(ev.location);
-          const noteTex = evClash
-            ? `\\textcolor{unswCrimson}{\\texttt{[${escapeLaTeX(evClash.clusterId)}]} Conflicts with: ${escapeLaTeX(evClash.conflictsWith.map(c => c.event).join("; "))}}`
-            : "---";
+
+          let noteTex = "---";
+          if (evClash) {
+            const conflictList = escapeLaTeX(evClash.conflictsWith.map(c => `${c.event} (${c.overlapDuration})`).join("; "));
+            if (evClash.severity === "severe") {
+              noteTex = `\\textcolor{unswCrimson}{\\texttt{[>1h CLASH $\\cdot$ ${escapeLaTeX(evClash.clusterId)}]} Overlaps: ${conflictList}}`;
+            } else {
+              noteTex = `\\textcolor{unswYellowText}{\\texttt{[PARTIAL $\\cdot$ ${escapeLaTeX(evClash.clusterId)}]} Overlaps: ${conflictList}}`;
+            }
+          }
 
           texLines.push(`${rowPrefix}${box} & ${timeTex} & ${eventTex} & ${locTex} & \\small ${noteTex} \\\\`);
         });
@@ -1633,8 +1880,11 @@
       const searchInput = document.getElementById("search-input");
       const clearSearchBtn = document.getElementById("clear-search-btn");
       const hideStruckCheckbox = document.getElementById("hide-struck-checkbox");
-      const onlyClashesCheckbox = document.getElementById("only-clashes-checkbox");
       const clashFilterPill = document.getElementById("clash-filter-pill");
+      const partialFilterPill = document.getElementById("partial-filter-pill");
+      const severeFilterPill = document.getElementById("severe-filter-pill");
+      const clashModeBtns = document.querySelectorAll(".clash-mode-btn");
+      const restoreDeletedBtn = document.getElementById("restore-deleted-btn");
       const restoreAllBtn = document.getElementById("restore-all-btn");
       const exportJsonBtn = document.getElementById("export-json-btn");
       const emptyResetBtn = document.getElementById("empty-reset-btn");
@@ -1677,15 +1927,26 @@
         render();
       });
 
-      // Clashes Only Toggle & Header Pill
-      onlyClashesCheckbox.addEventListener("change", (e) => {
-        state.onlyClashes = e.target.checked;
-        render();
+      // Two-Tier Clash Mode Pills & Header Badges
+      clashModeBtns.forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.clashFilterMode = btn.getAttribute("data-clash-mode");
+          render();
+        });
       });
 
       clashFilterPill.addEventListener("click", () => {
-        state.onlyClashes = !state.onlyClashes;
-        onlyClashesCheckbox.checked = state.onlyClashes;
+        state.clashFilterMode = state.clashFilterMode === "ANY" ? "ALL" : "ANY";
+        render();
+      });
+
+      partialFilterPill.addEventListener("click", () => {
+        state.clashFilterMode = state.clashFilterMode === "PARTIAL" ? "ALL" : "PARTIAL";
+        render();
+      });
+
+      severeFilterPill.addEventListener("click", () => {
+        state.clashFilterMode = state.clashFilterMode === "SEVERE" ? "ALL" : "SEVERE";
         render();
       });
 
@@ -1750,24 +2011,25 @@
       resetUrlBtn.addEventListener("click", () => {
         if (!editingUrlEventId) return;
         const ev = EVENTS_DATA.find(e => e.id === editingUrlEventId);
-        delete state.customUrls[editingUrlEventId];
-        if (ev) urlModalInput.value = ev.url;
+      // Restore Deleted Button (keeps strike-offs intact)
+      restoreDeletedBtn.addEventListener("click", () => {
+        const deletedCount = state.deletedIds.size;
+        state.deletedIds.clear();
         saveState();
         render();
-        showToast("Reset to default UNSW section link", "↺");
+        showToast(deletedCount > 0 ? `Restored ${deletedCount} deleted events` : "No deleted events to restore", "↺");
       });
 
-      // Restore All Button
+      // Restore All / Reset Button
       restoreAllBtn.addEventListener("click", () => {
         state.struckIds.clear();
         state.deletedIds.clear();
         state.hideStruck = false;
-        state.onlyClashes = false;
+        state.clashFilterMode = "ALL";
         hideStruckCheckbox.checked = false;
-        onlyClashesCheckbox.checked = false;
         saveState();
         render();
-        showToast("All 108 events restored", "↺");
+        showToast("All 109 events restored", "↺");
       });
 
       // Empty State Reset Button
@@ -1776,12 +2038,11 @@
         state.deletedIds.clear();
         state.searchQuery = "";
         state.hideStruck = false;
-        state.onlyClashes = false;
+        state.clashFilterMode = "ALL";
         state.selectedDay = "ALL";
         searchInput.value = "";
         clearSearchBtn.classList.add("hidden");
         hideStruckCheckbox.checked = false;
-        onlyClashesCheckbox.checked = false;
         dayTabs.forEach(t => {
           const isAll = t.getAttribute("data-day") === "ALL";
           t.className = isAll
