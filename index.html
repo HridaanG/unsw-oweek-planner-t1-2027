@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UNSW O-Week Schedule Planner</title>
+  <!-- Load Google Fonts: Inter & JetBrains Mono for tabular times -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <!-- Load Computer Modern Serif Webfont for authentic LaTeX typesetting preview -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/aaaakshat/cm-web-fonts@latest/fonts.css" />
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+            latex: ['"Computer Modern Serif"', '"Latin Modern Roman"', 'CMU Serif', 'Georgia', 'serif'],
+          },
+          colors: {
+            paper: '#FAF9F6',
+            ink: '#1C1917',
+            borderWarm: '#E5E2DC',
+            unswGold: '#FFE600',
+            unswAmber: '#D97706',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Authentic LaTeX Booktabs & Print Stylesheet */
+    .latex-sheet {
+      font-family: "Computer Modern Serif", "Latin Modern Roman", "CMU Serif", Georgia, "Times New Roman", serif;
+      color: #111111;
+      line-height: 1.45;
+      font-size: 10.5pt;
+    }
+    .latex-booktabs {
+      width: 100%;
+      border-collapse: collapse;
+      border-top: 1.6pt solid #111111;
+      border-bottom: 1.6pt solid #111111;
+      margin-top: 0.5rem;
+      margin-bottom: 1.35rem;
+      font-size: 9.75pt;
+    }
+    .latex-booktabs thead th {
+      border-bottom: 0.85pt solid #111111;
+      padding: 5px 8px;
+      text-align: left;
+      font-weight: 700;
+      color: #111111;
+    }
+    .latex-booktabs tbody td {
+      padding: 4.5px 8px;
+      vertical-align: top;
+      border: none;
+    }
+    .latex-booktabs tbody tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .latex-section-heading {
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 16mm 16mm 16mm 16mm;
+      }
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      #app-shell,
+      #toast,
+      #latex-modal-backdrop,
+      #latex-modal-toolbar {
+        display: none !important;
+      }
+      #latex-modal {
+        position: static !important;
+        inset: auto !important;
+        display: block !important;
+        background: transparent !important;
+        overflow: visible !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      #latex-modal-dialog {
+        position: static !important;
+        max-width: none !important;
+        width: 100% !important;
+        max-height: none !important;
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        overflow: visible !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      #latex-scroll-area {
+        overflow: visible !important;
+        padding: 0 !important;
+        background: transparent !important;
+      }
+      .latex-sheet {
+        box-shadow: none !important;
+        border: none !important;
+        width: 100% !important;
+        max-width: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-paper text-ink font-sans antialiased min-h-screen selection:bg-amber-200 selection:text-stone-900">
+
+  <!-- Toast Notification Banner (No alert() used) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-300">
+    <div class="bg-stone-900 text-stone-50 text-sm font-medium px-4 py-3 rounded-xl shadow-lg border border-stone-700 flex items-center gap-2.5">
+      <span id="toast-icon" class="text-amber-400">✓</span>
+      <span id="toast-msg">Action completed</span>
+    </div>
+  </div>
+
+  <!-- Main Web Application Shell -->
+  <div id="app-shell" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+
+    <!-- Header Section -->
+    <header class="mb-6 sm:mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-borderWarm pb-6">
+      <div>
+        <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-amber-100/80 border border-amber-300/70 text-amber-900 text-xs font-semibold tracking-wide uppercase mb-2.5">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+          8 – 12 February • Interactive Timetable
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-ink">
+          UNSW O-Week Schedule Planner
+        </h1>
+        <p class="text-stone-600 text-sm sm:text-base mt-1">
+          Strike off (<span class="font-semibold text-stone-800">✕</span>) events you’re skipping or done with, or <span class="font-semibold text-stone-800">Delete</span> them completely to curate your week.
+        </p>
+      </div>
+
+      <!-- Live Counters Pill Bar -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3 bg-white border border-borderWarm rounded-xl px-4 py-2.5 shadow-xs">
+        <div class="flex items-center gap-1.5 pr-3 border-r border-borderWarm">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span class="text-xs text-stone-500 font-medium">Remaining:</span>
+          <span id="count-remaining" class="text-sm font-bold font-mono text-ink">108</span>
+        </div>
+        <div class="flex items-center gap-1.5 pr-3 border-r border-borderWarm">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span class="text-xs text-stone-500 font-medium">Struck Off:</span>
+          <span id="count-struck" class="text-sm font-bold font-mono text-amber-700">0</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+          <span class="text-xs text-stone-500 font-medium">Deleted:</span>
+          <span id="count-deleted" class="text-sm font-bold font-mono text-rose-700">0</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Sticky Control Toolbar -->
+    <section aria-label="Schedule Controls" class="sticky top-3 z-30 bg-white/95 backdrop-blur-md border border-borderWarm rounded-2xl p-3.5 sm:p-4 shadow-sm mb-6">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+
+        <!-- Search Input -->
+        <div class="relative flex-1 min-w-0">
+          <svg class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
+          </svg>
+          <input
+            id="search-input"
+            type="text"
+            placeholder="Search events, faculties, or buildings (e.g. Clancy, Library, AI)..."
+            class="w-full pl-10 pr-9 py-2 text-sm bg-paper border border-borderWarm rounded-xl text-ink placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-400/60 focus:border-amber-500 transition"
+          />
+          <button
+            id="clear-search-btn"
+            type="button"
+            title="Clear search"
+            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 p-1 rounded-md"
+          >
+            ✕
+          </button>
+        </div>
+
+        <!-- Utility Toggles & Buttons -->
+        <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+          <!-- Hide Struck-Off Toggle -->
+          <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-borderWarm bg-paper hover:bg-stone-100/80 cursor-pointer select-none text-xs sm:text-sm font-medium text-stone-700 transition">
+            <input id="hide-struck-checkbox" type="checkbox" class="rounded border-stone-300 text-amber-600 focus:ring-amber-500 w-4 h-4 cursor-pointer" />
+            <span>Hide struck-off</span>
+          </label>
+
+          <!-- Restore All Button -->
+          <button
+            id="restore-all-btn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-borderWarm bg-white hover:bg-stone-100 active:scale-[0.99] text-xs sm:text-sm font-medium text-stone-700 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 text-stone-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
+            </svg>
+            <span>Restore All</span>
+          </button>
+
+          <!-- Export Active JSON Button -->
+          <button
+            id="export-json-btn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-borderWarm bg-white hover:bg-stone-100 active:scale-[0.99] text-stone-800 text-xs sm:text-sm font-medium shadow-2xs transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 text-stone-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Export JSON</span>
+          </button>
+
+          <!-- Export LaTeX PDF Button -->
+          <button
+            id="open-latex-modal-btn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <span>Export LaTeX PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Day Filter Tabs -->
+      <nav aria-label="Day Filter Tabs" class="mt-3.5 pt-3 border-t border-borderWarm flex items-center gap-1.5 overflow-x-auto pb-1">
+        <button data-day="ALL" class="day-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap cursor-pointer bg-amber-400 text-stone-950 shadow-2xs">
+          All Days
+        </button>
+        <button data-day="Monday, 8 February" class="day-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap cursor-pointer text-stone-600 hover:bg-stone-100">
+          Mon 8 Feb
+        </button>
+        <button data-day="Tuesday, 9 February" class="day-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap cursor-pointer text-stone-600 hover:bg-stone-100">
+          Tue 9 Feb
+        </button>
+        <button data-day="Wednesday, 10 February" class="day-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap cursor-pointer text-stone-600 hover:bg-stone-100">
+          Wed 10 Feb
+        </button>
+        <button data-day="Thursday, 11 February" class="day-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap cursor-pointer text-stone-600 hover:bg-stone-100">
+          Thu 11 Feb
+        </button>
+        <button data-day="Friday, 12 February" class="day-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap cursor-pointer text-stone-600 hover:bg-stone-100">
+          Fri 12 Feb
+        </button>
+      </nav>
+    </section>
+
+    <!-- Calendar Schedule Container -->
+    <main id="schedule-container" class="space-y-8">
+      <!-- Populated dynamically by JS -->
+    </main>
+
+    <!-- Empty State -->
+    <div id="empty-state" class="hidden bg-white border border-borderWarm rounded-2xl p-10 text-center shadow-xs">
+      <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center mx-auto mb-3 text-xl">
+        📅
+      </div>
+      <h3 class="text-base font-semibold text-ink">No matching events in view</h3>
+      <p class="text-sm text-stone-500 mt-1 max-w-md mx-auto">
+        Try clearing your search filter, unchecking "Hide struck-off", or clicking "Restore All" to bring back deleted events.
+      </p>
+      <button
+        id="empty-reset-btn"
+        type="button"
+        class="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 text-sm font-semibold transition cursor-pointer"
+      >
+        Reset Filters &amp; View
+      </button>
+    </div>
+
+    <!-- Footer -->
+    <footer class="mt-12 pt-6 border-t border-borderWarm text-center text-xs text-stone-500">
+      Changes are saved automatically to your browser’s local storage.
+    </footer>
+  </div>
+
+  <!-- LaTeX Typeset Document Preview Modal -->
+  <div id="latex-modal" role="dialog" aria-modal="true" aria-labelledby="latex-modal-title" class="hidden fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-5">
+    <!-- Backdrop -->
+    <div id="latex-modal-backdrop" class="fixed inset-0 bg-stone-950/65 backdrop-blur-xs transition-opacity"></div>
+
+    <!-- Modal Dialog Container -->
+    <div id="latex-modal-dialog" class="relative z-10 w-full max-w-5xl max-h-[94vh] bg-stone-200 border border-stone-300 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+
+      <!-- Modal Toolbar (Hidden on print) -->
+      <div id="latex-modal-toolbar" class="bg-stone-900 text-stone-100 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 border-b border-stone-700 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <span class="px-2 py-0.5 rounded bg-amber-400 text-stone-950 font-mono text-xs font-bold">\LaTeX</span>
+          <h2 id="latex-modal-title" class="text-sm sm:text-base font-semibold tracking-tight">
+            Typeset Schedule Preview
+          </h2>
+          <span id="latex-event-badge" class="hidden sm:inline-block text-xs font-mono text-stone-300 bg-stone-800 px-2.5 py-0.5 rounded-full border border-stone-700">
+            0 events
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+          <!-- Include/Exclude Struck-Off Events Toggle -->
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-750 border border-stone-700 text-xs font-medium text-stone-200 cursor-pointer select-none transition">
+            <input id="latex-include-struck" type="checkbox" class="rounded border-stone-500 text-amber-400 focus:ring-amber-400 w-3.5 h-3.5 cursor-pointer" />
+            <span>Include struck-off events</span>
+          </label>
+
+          <!-- Download .tex Source Button -->
+          <button
+            id="download-tex-btn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 border border-stone-600 text-stone-100 text-xs font-medium transition cursor-pointer"
+          >
+            <svg class="w-3.5 h-3.5 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Download .tex</span>
+          </button>
+
+          <!-- Print / Save as PDF Button -->
+          <button
+            id="print-latex-btn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-stone-950 text-xs font-bold shadow-xs transition cursor-pointer"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            </svg>
+            <span>Print / Save as PDF</span>
+          </button>
+
+          <!-- Close Modal Button -->
+          <button
+            id="close-latex-modal-btn"
+            type="button"
+            title="Close preview"
+            aria-label="Close preview"
+            class="p-1.5 rounded-lg text-stone-400 hover:text-white hover:bg-stone-800 transition cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <!-- Scrollable A4 Paper Preview Area -->
+      <div id="latex-scroll-area" class="flex-1 overflow-y-auto p-4 sm:p-8 bg-stone-200/90">
+        <article id="latex-document-sheet" class="latex-sheet bg-white mx-auto w-full max-w-[210mm] min-h-[297mm] px-6 py-8 sm:px-[18mm] sm:py-[16mm] shadow-xl border border-stone-300">
+          <!-- Populated dynamically by renderLatexPreview() -->
+        </article>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Complete dataset of all 108 UNSW O-Week events
+    const EVENTS_DATA = [
+      {"id": 1, "date": "Monday, 8 February", "event": "Welcome to Country Ceremony", "time": "9am - 9.45am", "location": "Eleonora Kopalinsky Lawn"},
+      {"id": 2, "date": "Monday, 8 February", "event": "Prepping for Success Fair", "time": "10am - 2pm", "location": "Sir John Clancy Auditorium"},
+      {"id": 3, "date": "Monday, 8 February", "event": "New Student Welcome", "time": "Session 1: 10.30am - 12pm; Session 2: 12.30pm - 2pm", "location": "Sir John Clancy Auditorium & online"},
+      {"id": 4, "date": "Monday, 8 February", "event": "Coffee and Connect", "time": "10am - 11am", "location": "Michael Crouch Innovation Centre"},
+      {"id": 5, "date": "Monday, 8 February", "event": "Enhance your LinkedIn", "time": "10.30am - 11.30am", "location": "Michael Crouch Innovation Centre"},
+      {"id": 6, "date": "Monday, 8 February", "event": "Parent & Caregiver Information Session", "time": "11am - 12.45pm", "location": "Patricia O'Shane Building"},
+      {"id": 7, "date": "Monday, 8 February", "event": "国际学生父母及监护人须知", "time": "上午11:00至下午12:45", "location": "Patricia O'Shane Building"},
+      {"id": 8, "date": "Monday, 8 February", "event": "Collaborative Art", "time": "11am - 4pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 9, "date": "Monday, 8 February", "event": "How to Draft a Pitch", "time": "12pm - 1pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 10, "date": "Monday, 8 February", "event": "Tote bag crafting", "time": "12pm - 2pm", "location": "Outside Sir John Clancy Auditorium"},
+      {"id": 11, "date": "Monday, 8 February", "event": "AI and Assignments", "time": "1.30pm - 2.30pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 12, "date": "Monday, 8 February", "event": "Your path to Employability", "time": "2.30pm - 3.30pm", "location": "Sir John Clancy Auditorium"},
+      {"id": 13, "date": "Monday, 8 February", "event": "UNSW Founders Showcase", "time": "3pm - 5pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 14, "date": "Monday, 8 February", "event": "Discover your Library: Introduction to Library services", "time": "3pm - 3.30pm", "location": "Online"},
+      {"id": 15, "date": "Tuesday, 9 February", "event": "Law & Justice Undergraduate Welcome", "time": "10am - 11am", "location": "Science Theatre"},
+      {"id": 16, "date": "Tuesday, 9 February", "event": "Medicine & Health Faculty Undergraduate Welcome", "time": "10am - 11am", "location": "Sir John Clancy Auditorium"},
+      {"id": 17, "date": "Tuesday, 9 February", "event": "Discover the Main Library part 1: Tour", "time": "10am - 10.45am", "location": "Help Zone, Main Library"},
+      {"id": 18, "date": "Tuesday, 9 February", "event": "myEnglish Week", "time": "10am - 4pm", "location": "Various locations & online"},
+      {"id": 19, "date": "Tuesday, 9 February", "event": "Coffee and Connect", "time": "10am - 11am", "location": "Michael Crouch Innovation Centre"},
+      {"id": 20, "date": "Tuesday, 9 February", "event": "Presentation Skills", "time": "10.30am - 11.30am", "location": "Michael Crouch Innovation Centre"},
+      {"id": 21, "date": "Tuesday, 9 February", "event": "School of Biomedical Sciences Welcome", "time": "10.30am - 11.30am", "location": "Labs 115/116, Wallace Wurth Building"},
+      {"id": 22, "date": "Tuesday, 9 February", "event": "Bachelor of Science and Bachelor of Advanced Science: The Essentials", "time": "10.30am - 11.30am", "location": "Mathews CATS 103"},
+      {"id": 23, "date": "Tuesday, 9 February", "event": "Academic Skills 101", "time": "11am - 12pm", "location": "Online"},
+      {"id": 24, "date": "Tuesday, 9 February", "event": "Discover the Main Library part 2: Intro to Library services", "time": "11am - 11.30am", "location": "Seminar Room 209, Level 2, Main Library"},
+      {"id": 25, "date": "Tuesday, 9 February", "event": "UNSW Law Society Welcome", "time": "11.15am - 12pm", "location": "Law Theatre G04"},
+      {"id": 26, "date": "Tuesday, 9 February", "event": "School of Health Sciences Welcome", "time": "11.30am - 12.30pm", "location": "Room 104, Patricia O'Shane Building"},
+      {"id": 27, "date": "Tuesday, 9 February", "event": "Leather workshop", "time": "11.30am - 12.30pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 28, "date": "Tuesday, 9 February", "event": "School of Mathematics and Statistics Welcome", "time": "11.30am - 1.30pm", "location": "Rex Vowels Theatre"},
+      {"id": 29, "date": "Tuesday, 9 February", "event": "How to write a great essay", "time": "12pm - 1pm", "location": "Online"},
+      {"id": 30, "date": "Tuesday, 9 February", "event": "Start Something with No Code", "time": "12pm - 1pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 31, "date": "Tuesday, 9 February", "event": "School of Population Health lunch & networking", "time": "12pm - 2pm", "location": "Health Translation Hub 00.208"},
+      {"id": 32, "date": "Tuesday, 9 February", "event": "Science Undergraduate Welcome", "time": "12pm - 1pm", "location": "Sir John Clancy Auditorium & online"},
+      {"id": 33, "date": "Tuesday, 9 February", "event": "Exercise Science/Physiotherapy and Exercise Physiology Welcome", "time": "1pm - 1.30pm", "location": "Room 103, Patricia O'Shane Building"},
+      {"id": 34, "date": "Tuesday, 9 February", "event": "BMedMD Welcome", "time": "1pm - 2pm", "location": "Room 104, Patricia O'Shane Building"},
+      {"id": 35, "date": "Tuesday, 9 February", "event": "Pharmacy Welcome", "time": "1pm - 2pm", "location": "Room G06, Patricia O'Shane Building"},
+      {"id": 36, "date": "Tuesday, 9 February", "event": "A Closer Look: The stories behind the Journey", "time": "1pm - 2pm", "location": "Help Zone, Main Library"},
+      {"id": 37, "date": "Tuesday, 9 February", "event": "Applied Exercise Science/Clinical Exercise Physiology Welcome", "time": "1pm - 1.30pm", "location": "Room 105, Patricia O'Shane Building"},
+      {"id": 38, "date": "Tuesday, 9 February", "event": "Dietetics & Food Innovation Welcome", "time": "1pm - 1.30pm", "location": "Room G05, Patricia O'Shane Building"},
+      {"id": 39, "date": "Tuesday, 9 February", "event": "Biological, Earth and Environmental Sciences Welcome", "time": "1.15pm - 2.15pm", "location": "Teaching Lab 6, Biological Sciences Building"},
+      {"id": 40, "date": "Tuesday, 9 February", "event": "Speed Friending", "time": "1.30pm - 2.30pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 41, "date": "Tuesday, 9 February", "event": "School of Chemistry Welcome", "time": "1.30pm - 2.30pm", "location": "June Griffith Building"},
+      {"id": 42, "date": "Tuesday, 9 February", "event": "Terrible Ideas Lite", "time": "1.30pm - 4pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 43, "date": "Tuesday, 9 February", "event": "Undergraduate School of Optometry and Vision Science Welcome", "time": "1.30pm - 3pm", "location": "Physics Theatre"},
+      {"id": 44, "date": "Tuesday, 9 February", "event": "School of Physics Welcome", "time": "1.30pm - 2.30pm", "location": "G59 Old Main Building"},
+      {"id": 45, "date": "Tuesday, 9 February", "event": "Biotechnology and Biomolecular Sciences Welcome", "time": "1.30pm - 3pm", "location": "Teaching Lab 1, Biological Sciences Building"},
+      {"id": 46, "date": "Tuesday, 9 February", "event": "Materials Science and Engineering Welcome", "time": "1.30pm - 2.30pm", "location": "Hilmer Building"},
+      {"id": 47, "date": "Tuesday, 9 February", "event": "Business Undergraduate Welcome", "time": "2pm - 4pm", "location": "Sir John Clancy Auditorium"},
+      {"id": 48, "date": "Tuesday, 9 February", "event": "MedSoc Welcome", "time": "2pm - 3pm", "location": "Patricia O'Shane 104"},
+      {"id": 49, "date": "Tuesday, 9 February", "event": "School of Psychology Welcome", "time": "2pm - 3.30pm", "location": "Mathews Theatres"},
+      {"id": 50, "date": "Tuesday, 9 February", "event": "Effective notetaking: How to take great notes", "time": "2pm - 3pm", "location": "Online"},
+      {"id": 51, "date": "Tuesday, 9 February", "event": "Peter Farrell Cup Info Session", "time": "3pm - 3.30pm", "location": "Level 1, Hilmer Building"},
+      {"id": 52, "date": "Tuesday, 9 February", "event": "UNSW trivia with the Library Peer Mentors", "time": "3pm - 4.30pm", "location": "Seminar Room 209, Level 2, Main Library"},
+      {"id": 53, "date": "Tuesday, 9 February", "event": "AI: After Hours", "time": "5pm - 7pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 54, "date": "Tuesday, 9 February", "event": "Makernight", "time": "5pm - 7pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 55, "date": "Tuesday, 9 February", "event": "Business Postgraduate Welcome", "time": "6pm - 8pm (doors open at 5.45pm)", "location": "Sir John Clancy Auditorium"},
+      {"id": 56, "date": "Wednesday, 10 February", "event": "School of Aviation Welcome", "time": "9am - 3pm", "location": "LG03, Wallace Wurth Building"},
+      {"id": 57, "date": "Wednesday, 10 February", "event": "Arts, Design & Architecture Undergraduate O-Week", "time": "10am - 1pm", "location": "Various"},
+      {"id": 58, "date": "Wednesday, 10 February", "event": "Coffee and Connect", "time": "10am - 11am", "location": "Michael Crouch Innovation Centre"},
+      {"id": 59, "date": "Wednesday, 10 February", "event": "myEnglish Week", "time": "10am - 4pm", "location": "Various locations & online"},
+      {"id": 60, "date": "Wednesday, 10 February", "event": "3D Magic", "time": "10.30am - 12.30pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 61, "date": "Wednesday, 10 February", "event": "Start Something with No Code", "time": "10.30am - 11.30am", "location": "Michael Crouch Innovation Centre"},
+      {"id": 62, "date": "Wednesday, 10 February", "event": "Discover the Law & Justice Library", "time": "11am - 12pm", "location": "Law & Justice Library"},
+      {"id": 63, "date": "Wednesday, 10 February", "event": "Critical Thinking 101", "time": "11am - 12pm", "location": "Online"},
+      {"id": 64, "date": "Wednesday, 10 February", "event": "Pitching 101", "time": "12pm - 1pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 65, "date": "Wednesday, 10 February", "event": "Robot Royale info session", "time": "12pm - 2pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 66, "date": "Wednesday, 10 February", "event": "Open Studio: Junk Journaling", "time": "12.45pm - 1.45pm", "location": "Seminar Room 506, Level 5, Main Library"},
+      {"id": 67, "date": "Wednesday, 10 February", "event": "Master of Laws Welcome", "time": "1pm - 2.15pm", "location": "Science Theatre"},
+      {"id": 68, "date": "Wednesday, 10 February", "event": "Can I build a business if I'm a creative?", "time": "1.30pm - 2.30pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 69, "date": "Wednesday, 10 February", "event": "Electronic Basics", "time": "1.30pm - 3.30pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 70, "date": "Wednesday, 10 February", "event": "Open Studio: Junk Journaling", "time": "2pm - 3pm", "location": "Seminar Room 506, Level 5, Main Library"},
+      {"id": 71, "date": "Wednesday, 10 February", "event": "Academic reading strategies", "time": "2pm - 3pm", "location": "Online"},
+      {"id": 72, "date": "Wednesday, 10 February", "event": "Discover the Main Library part 1: Tour", "time": "3pm - 3.45pm", "location": "Help Zone, Main Library"},
+      {"id": 73, "date": "Wednesday, 10 February", "event": "Forensic Mental Health Postgraduate Welcome", "time": "4pm - 5pm", "location": "Online"},
+      {"id": 74, "date": "Wednesday, 10 February", "event": "Student pitch comp", "time": "4pm - 6pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 75, "date": "Wednesday, 10 February", "event": "Arts, Design & Architecture Postgraduate O-Week", "time": "4pm - 6.30pm", "location": "Various"},
+      {"id": 76, "date": "Wednesday, 10 February", "event": "Discover the Main Library part 2: Intro to Library services", "time": "4pm - 4.40pm", "location": "Seminar Room 209, Level 2, Main Library & online"},
+      {"id": 77, "date": "Thursday, 11 February", "event": "Discover the Main Library part 1: Tour", "time": "10am - 10.45am", "location": "Help Zone, Main Library"},
+      {"id": 78, "date": "Thursday, 11 February", "event": "myEnglish Week", "time": "10am - 4pm", "location": "Various locations & online"},
+      {"id": 79, "date": "Thursday, 11 February", "event": "Coffee and Connect", "time": "10am - 11am", "location": "Michael Crouch Innovation Centre"},
+      {"id": 80, "date": "Thursday, 11 February", "event": "2050: Plot Twist", "time": "10.30am - 11.30am", "location": "Michael Crouch Innovation Centre"},
+      {"id": 81, "date": "Thursday, 11 February", "event": "Organisation basics: How to stay on top of things at uni", "time": "11am - 12pm", "location": "Online"},
+      {"id": 82, "date": "Thursday, 11 February", "event": "Discover the Main Library part 2: Intro to Library services", "time": "11am - 11.30am", "location": "Seminar Room 209, Level 2, Main Library"},
+      {"id": 83, "date": "Thursday, 11 February", "event": "Build your Personal Brand", "time": "12pm - 1pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 84, "date": "Thursday, 11 February", "event": "Juris Doctor Welcome Lunch", "time": "12.15pm - 1.45pm", "location": "Singapore Room 5, UNSW Roundhouse"},
+      {"id": 85, "date": "Thursday, 11 February", "event": "Health Data Science Welcome", "time": "1pm - 2pm", "location": "Health Translation Hub 01.002"},
+      {"id": 86, "date": "Thursday, 11 February", "event": "Behind the scenes: Exhibitions tour", "time": "1pm - 1.45pm", "location": "Help Zone, Main Library"},
+      {"id": 87, "date": "Thursday, 11 February", "event": "Engineering Undergraduate Welcome", "time": "1pm - 2pm", "location": "Sir John Clancy Auditorium"},
+      {"id": 88, "date": "Thursday, 11 February", "event": "AI, Beyond Software", "time": "1.30pm - 2.30pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 89, "date": "Thursday, 11 February", "event": "Find humanities resources fast", "time": "3pm - 3.40pm", "location": "Seminar Room 209, Level 2, Main Library & online"},
+      {"id": 90, "date": "Thursday, 11 February", "event": "Medicine & Health Postgraduate Welcome", "time": "3pm - 4pm", "location": "Patricia O'Shane G03 & online"},
+      {"id": 91, "date": "Thursday, 11 February", "event": "EF Hult Prize info session", "time": "3pm - 3.30pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 92, "date": "Thursday, 11 February", "event": "Student Startup Night", "time": "4pm - 6pm", "location": "Michael Crouch Innovation Centre"},
+      {"id": 93, "date": "Thursday, 11 February", "event": "School of Vision Science Welcome", "time": "4pm - 5pm", "location": "Online"},
+      {"id": 94, "date": "Thursday, 11 February", "event": "School of Biomedical Engineering Welcome", "time": "4.15pm - 5.15pm", "location": "Room 101, Civil Engineering Building"},
+      {"id": 95, "date": "Thursday, 11 February", "event": "Women's Health & Reproductive Medicine Welcome", "time": "4pm - 5pm", "location": "Patricia O'Shane G03"},
+      {"id": 96, "date": "Thursday, 11 February", "event": "School of Chemical Engineering Welcome", "time": "4.15pm - 5.15pm", "location": "G04 Law Theatre"},
+      {"id": 97, "date": "Thursday, 11 February", "event": "School of Civil & Environmental Engineering Welcome", "time": "4.15pm - 5.15pm", "location": "TBC"},
+      {"id": 98, "date": "Thursday, 11 February", "event": "School of Computer Science Engineering Welcome", "time": "4.15pm - 5.15pm", "location": "TBC"},
+      {"id": 99, "date": "Thursday, 11 February", "event": "School of Minerals and Energy Resources Engineering", "time": "4.15pm - 5.15pm", "location": "Old Main Building"},
+      {"id": 100, "date": "Thursday, 11 February", "event": "School of Mechanical & Manufacturing Engineering", "time": "4.15pm - 5.15pm", "location": "Room 202, Ainsworth Building"},
+      {"id": 101, "date": "Thursday, 11 February", "event": "School of Photovoltaic and Renewable Energy Engineering Welcome", "time": "4.15pm - 5.15pm", "location": "TBC"},
+      {"id": 102, "date": "Thursday, 11 February", "event": "Engineering Postgraduate Welcome", "time": "5.30pm - 6.30pm", "location": "Sir John Clancy Auditorium"},
+      {"id": 103, "date": "Thursday, 11 February", "event": "Engineering Postgraduate Networking", "time": "6.30pm - 7.30pm", "location": "Sir John Clancy Auditorium Foyer"},
+      {"id": 104, "date": "Friday, 12 February", "event": "Coogee to Bondi Walk", "time": "9am - 3.30pm", "location": "Coogee Beach Rainbow Walkway"},
+      {"id": 105, "date": "Friday, 12 February", "event": "Discover the Main Library part 1: Tour", "time": "10am - 10.45am", "location": "Help Zone, Main Library"},
+      {"id": 106, "date": "Friday, 12 February", "event": "Under 18 International Student Induction", "time": "10am - 3pm", "location": "Room G16, Tyree Energy Technologies Building"},
+      {"id": 107, "date": "Friday, 12 February", "event": "Discover the Main Library part 2: Intro to Library services", "time": "11am - 11.30am", "location": "Seminar Room 209, Level 2, Main Library"},
+      {"id": 108, "date": "Friday, 12 February", "event": "Getting started with your first assignment", "time": "11am - 12pm", "location": "Online"}
+    ];
+
+    const ORDERED_DAYS = [
+      { key: "Monday, 8 February", shortDay: "MON", dayNum: "8", month: "FEB" },
+      { key: "Tuesday, 9 February", shortDay: "TUE", dayNum: "9", month: "FEB" },
+      { key: "Wednesday, 10 February", shortDay: "WED", dayNum: "10", month: "FEB" },
+      { key: "Thursday, 11 February", shortDay: "THU", dayNum: "11", month: "FEB" },
+      { key: "Friday, 12 February", shortDay: "FRI", dayNum: "12", month: "FEB" }
+    ];
+
+    const STORAGE_KEY = "unsw_oweek_planner_state_v1";
+
+    // App State
+    let state = {
+      struckIds: new Set(),
+      deletedIds: new Set(),
+      selectedDay: "ALL",
+      searchQuery: "",
+      hideStruck: false
+    };
+
+    // Load persisted state safely
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.struckIds)) state.struckIds = new Set(parsed.struckIds);
+          if (Array.isArray(parsed.deletedIds)) state.deletedIds = new Set(parsed.deletedIds);
+          if (typeof parsed.hideStruck === "boolean") state.hideStruck = parsed.hideStruck;
+        }
+      } catch (err) {
+        console.warn("Could not read localStorage:", err);
+      }
+    }
+
+    // Save state safely
+    function saveState() {
+      try {
+        const payload = {
+          struckIds: Array.from(state.struckIds),
+          deletedIds: Array.from(state.deletedIds),
+          hideStruck: state.hideStruck
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (err) {
+        console.warn("Could not write localStorage:", err);
+      }
+    }
+
+    // Toast notification helper
+    let toastTimer = null;
+    function showToast(message, icon = "✓") {
+      const toast = document.getElementById("toast");
+      const toastMsg = document.getElementById("toast-msg");
+      const toastIcon = document.getElementById("toast-icon");
+      toastMsg.textContent = message;
+      toastIcon.textContent = icon;
+      toast.classList.remove("opacity-0", "translate-y-2");
+      toast.classList.add("opacity-100", "translate-y-0");
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove("opacity-100", "translate-y-0");
+        toast.classList.add("opacity-0", "translate-y-2");
+      }, 2400);
+    }
+
+    // Escape HTML to avoid XSS
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // Update top counters
+    function updateCounters() {
+      const total = EVENTS_DATA.length;
+      const deletedCount = state.deletedIds.size;
+      // Count struck events that are NOT deleted
+      let struckCount = 0;
+      state.struckIds.forEach(id => {
+        if (!state.deletedIds.has(id)) struckCount++;
+      });
+      const remainingCount = total - deletedCount - struckCount;
+
+      document.getElementById("count-remaining").textContent = remainingCount;
+      document.getElementById("count-struck").textContent = struckCount;
+      document.getElementById("count-deleted").textContent = deletedCount;
+    }
+
+    // Toggle strike-off state
+    function toggleStrike(id) {
+      if (state.struckIds.has(id)) {
+        state.struckIds.delete(id);
+      } else {
+        state.struckIds.add(id);
+      }
+      saveState();
+      render();
+    }
+
+    // Delete event with fade-out transition
+    function deleteEvent(id, rowEl) {
+      if (rowEl) {
+        rowEl.style.transition = "opacity 220ms ease, transform 220ms ease, background-color 220ms ease";
+        rowEl.style.opacity = "0";
+        rowEl.style.transform = "translateX(8px)";
+        rowEl.style.backgroundColor = "#FFF1F2";
+      }
+      setTimeout(() => {
+        state.deletedIds.add(id);
+        state.struckIds.delete(id);
+        saveState();
+        render();
+        showToast("Event removed from schedule", "🗑");
+      }, 210);
+    }
+
+    // Render the tabular calendar
+    function render() {
+      updateCounters();
+
+      const container = document.getElementById("schedule-container");
+      const emptyState = document.getElementById("empty-state");
+      const query = state.searchQuery.trim().toLowerCase();
+
+      // Determine which days to display
+      const daysToRender = state.selectedDay === "ALL"
+        ? ORDERED_DAYS
+        : ORDERED_DAYS.filter(d => d.key === state.selectedDay);
+
+      let totalVisibleRows = 0;
+      let htmlChunks = [];
+
+      daysToRender.forEach(dayObj => {
+        const dayEvents = EVENTS_DATA.filter(ev => {
+          if (ev.date !== dayObj.key) return false;
+          if (state.deletedIds.has(ev.id)) return false;
+          const isStruck = state.struckIds.has(ev.id);
+          if (state.hideStruck && isStruck) return false;
+          if (query) {
+            const hay = `${ev.event} ${ev.location} ${ev.time}`.toLowerCase();
+            if (!hay.includes(query)) return false;
+          }
+          return true;
+        });
+
+        if (dayEvents.length === 0) return;
+        totalVisibleRows += dayEvents.length;
+
+        const rowsHtml = dayEvents.map(ev => {
+          const isStruck = state.struckIds.has(ev.id);
+          const isOnline = ev.location.toLowerCase().includes("online");
+
+          const rowClasses = isStruck
+            ? "bg-stone-100/85 text-stone-400 opacity-70"
+            : "bg-white hover:bg-amber-50/40 text-ink";
+
+          const textStrikeClass = isStruck ? "line-through decoration-stone-400 decoration-2" : "";
+
+          return `
+            <tr data-id="${ev.id}" class="border-b border-borderWarm last:border-b-0 transition-colors duration-150 ${rowClasses}">
+              <!-- Time Column -->
+              <td class="py-3.5 px-4 sm:px-5 align-top font-mono text-xs sm:text-[13px] whitespace-nowrap sm:w-56 ${isStruck ? 'text-stone-400 line-through' : 'text-stone-700 font-medium'}">
+                <div class="whitespace-normal leading-snug">${escapeHTML(ev.time)}</div>
+              </td>
+
+              <!-- Event Title Column -->
+              <td class="py-3.5 px-4 align-top">
+                <div class="text-sm sm:text-[15px] font-semibold leading-snug ${textStrikeClass}">
+                  ${escapeHTML(ev.event)}
+                </div>
+                <!-- Mobile-only Location Pill -->
+                <div class="mt-1.5 md:hidden">
+                  <span class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-md border ${
+                    isStruck
+                      ? 'bg-stone-100 border-stone-200 text-stone-400 line-through'
+                      : isOnline
+                        ? 'bg-sky-50 border-sky-200/80 text-sky-800'
+                        : 'bg-stone-100/90 border-stone-200/80 text-stone-700'
+                  }">
+                    ${escapeHTML(ev.location)}
+                  </span>
+                </div>
+              </td>
+
+              <!-- Desktop Location Column -->
+              <td class="hidden md:table-cell py-3.5 px-4 align-top w-72">
+                <span class="inline-flex items-center text-xs font-medium px-2.5 py-1 rounded-lg border leading-snug ${
+                  isStruck
+                    ? 'bg-stone-100 border-stone-200 text-stone-400 line-through'
+                    : isOnline
+                      ? 'bg-sky-50 border-sky-200/80 text-sky-800'
+                      : 'bg-paper border-borderWarm text-stone-700'
+                }">
+                  ${escapeHTML(ev.location)}
+                </span>
+              </td>
+
+              <!-- Actions Column -->
+              <td class="py-3 px-4 sm:px-5 align-top text-right whitespace-nowrap w-36 sm:w-44">
+                <div class="inline-flex items-center justify-end gap-1.5 sm:gap-2">
+                  <button
+                    type="button"
+                    data-action="strike"
+                    data-id="${ev.id}"
+                    title="${isStruck ? 'Undo strike-off' : 'Strike off event'}"
+                    aria-label="${isStruck ? 'Undo strike-off' : 'Strike off event'}"
+                    class="px-2.5 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer ${
+                      isStruck
+                        ? 'bg-amber-100 border-amber-300 text-amber-900 hover:bg-amber-200'
+                        : 'bg-white border-borderWarm text-stone-600 hover:bg-amber-100/70 hover:border-amber-300 hover:text-amber-950'
+                    }"
+                  >
+                    ✕
+                  </button>
+
+                  <button
+                    type="button"
+                    data-action="delete"
+                    data-id="${ev.id}"
+                    title="Delete event completely"
+                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-rose-200/90 bg-rose-50/60 text-rose-700 hover:bg-rose-600 hover:text-white hover:border-rose-600 transition cursor-pointer"
+                  >
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                    <span>Delete</span>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        htmlChunks.push(`
+          <section class="bg-white border border-borderWarm rounded-2xl overflow-hidden shadow-xs">
+            <!-- Calendar Day Block Header -->
+            <div class="bg-gradient-to-r from-amber-100/80 via-amber-50/70 to-white border-b border-borderWarm px-4 sm:px-5 py-3.5 flex items-center justify-between gap-4">
+              <div class="flex items-center gap-3.5">
+                <!-- Mini Calendar Date Leaf -->
+                <div class="w-11 h-11 rounded-xl bg-amber-400 border border-amber-500/40 shadow-2xs flex flex-col items-center justify-center leading-none shrink-0">
+                  <span class="text-[10px] font-bold tracking-wider text-stone-900 uppercase">${dayObj.shortDay}</span>
+                  <span class="text-base font-extrabold text-stone-950 mt-0.5">${dayObj.dayNum}</span>
+                </div>
+                <div>
+                  <h2 class="text-base sm:text-lg font-bold text-ink tracking-tight">${dayObj.key}</h2>
+                  <p class="text-xs text-stone-500 font-medium">${dayEvents.length} ${dayEvents.length === 1 ? 'event' : 'events'} scheduled</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Responsive Table Wrapper -->
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-paper/80 border-b border-borderWarm text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+                    <th class="py-2.5 px-4 sm:px-5">Time</th>
+                    <th class="py-2.5 px-4">Event</th>
+                    <th class="hidden md:table-cell py-2.5 px-4">Location</th>
+                    <th class="py-2.5 px-4 sm:px-5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rowsHtml}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        `);
+      });
+
+      if (totalVisibleRows === 0) {
+        container.innerHTML = "";
+        emptyState.classList.remove("hidden");
+      } else {
+        emptyState.classList.add("hidden");
+        container.innerHTML = htmlChunks.join("");
+      }
+    }
+
+    // Export active (non-deleted, non-struck-off) events as JSON
+    function exportActiveJSON() {
+      const activeEvents = EVENTS_DATA
+        .filter(ev => !state.deletedIds.has(ev.id) && !state.struckIds.has(ev.id))
+        .map(({ date, event, time, location }) => ({ date, event, time, location }));
+
+      const jsonStr = JSON.stringify(activeEvents, null, 2);
+      const blob = new Blob([jsonStr], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "my_unsw_oweek_schedule.json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast(`Exported ${activeEvents.length} active events to JSON`, "↓");
+    }
+
+    // Retrieve events for LaTeX preview/export based on struck-off toggle
+    function getLatexSelectedEvents(includeStruck) {
+      return EVENTS_DATA.filter(ev => {
+        if (state.deletedIds.has(ev.id)) return false;
+        if (!includeStruck && state.struckIds.has(ev.id)) return false;
+        return true;
+      });
+    }
+
+    // Escape special characters for valid .tex compilation
+    function escapeLaTeX(str) {
+      return String(str)
+        .replace(/\\/g, "\\textbackslash{}")
+        .replace(/&/g, "\\&")
+        .replace(/%/g, "\\%")
+        .replace(/\$/g, "\\$")
+        .replace(/#/g, "\\#")
+        .replace(/_/g, "\\_")
+        .replace(/\{/g, "\\{")
+        .replace(/\}/g, "\\}")
+        .replace(/~/g, "\\textasciitilde{}")
+        .replace(/\^/g, "\\textasciicircum{}");
+    }
+
+    // Render authentic Computer Modern / Booktabs LaTeX document inside the preview modal
+    function renderLatexPreview() {
+      const includeStruck = document.getElementById("latex-include-struck").checked;
+      const selectedEvents = getLatexSelectedEvents(includeStruck);
+      const sheetEl = document.getElementById("latex-document-sheet");
+      const badgeEl = document.getElementById("latex-event-badge");
+
+      badgeEl.textContent = `${selectedEvents.length} ${selectedEvents.length === 1 ? "event" : "events"}`;
+
+      const todayLabel = new Date().toLocaleDateString("en-AU", {
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      });
+
+      let sectionsHtml = "";
+      let sectionNumber = 0;
+
+      ORDERED_DAYS.forEach(dayObj => {
+        const dayEvents = selectedEvents.filter(ev => ev.date === dayObj.key);
+        if (dayEvents.length === 0) return;
+        sectionNumber++;
+
+        const rowsHtml = dayEvents.map(ev => {
+          const isStruck = state.struckIds.has(ev.id);
+          const strikeStyle = isStruck ? 'style="text-decoration: line-through; color: #666666;"' : "";
+          const boxChar = isStruck ? "&#9746;" : "&#9744;";
+
+          return `
+            <tr ${strikeStyle}>
+              <td style="width: 26px; text-align: center;">${boxChar}</td>
+              <td style="width: 155px; font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 8.75pt;">${escapeHTML(ev.time)}</td>
+              <td style="font-weight: 600;">${escapeHTML(ev.event)}</td>
+              <td style="width: 215px;">${escapeHTML(ev.location)}</td>
+            </tr>
+          `;
+        }).join("");
+
+        sectionsHtml += `
+          <section style="margin-top: 1.25rem;">
+            <h2 class="latex-section-heading" style="font-size: 12.5pt; font-weight: 700; margin: 0 0 0.35rem 0; color: #111111;">
+              ${sectionNumber}&emsp;${escapeHTML(dayObj.key)}
+              <span style="font-weight: 400; font-size: 9.5pt; color: #444444;">(${dayEvents.length} ${dayEvents.length === 1 ? "session" : "sessions"})</span>
+            </h2>
+            <table class="latex-booktabs">
+              <thead>
+                <tr>
+                  <th style="width: 26px; text-align: center;">&#10003;</th>
+                  <th style="width: 155px;">Time</th>
+                  <th>Session / Event</th>
+                  <th style="width: 215px;">Location</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHtml}
+              </tbody>
+            </table>
+          </section>
+        `;
+      });
+
+      if (selectedEvents.length === 0) {
+        sectionsHtml = `
+          <div style="text-align: center; padding: 3rem 1rem; border-top: 1pt solid #111111; border-bottom: 1pt solid #111111; margin-top: 2rem;">
+            <p style="font-style: italic; color: #444444; margin: 0;">
+              No events currently selected. Restore events or enable "Include struck-off events" above.
+            </p>
+          </div>
+        `;
+      }
+
+      sheetEl.innerHTML = `
+        <header style="text-align: center; margin-bottom: 1.35rem;">
+          <div style="font-size: 9.5pt; letter-spacing: 0.08em; text-transform: uppercase; color: #333333; margin-bottom: 0.35rem;">
+            University of New South Wales &bull; Orientation Week
+          </div>
+          <h1 style="font-size: 18pt; font-weight: 700; margin: 0 0 0.35rem 0; letter-spacing: -0.01em; color: #000000;">
+            UNSW O-Week Personal Schedule
+          </h1>
+          <div style="font-size: 10pt; color: #222222;">
+            Monday, 8 February &ndash; Friday, 12 February &bull; Compiled ${escapeHTML(todayLabel)}
+          </div>
+          <div style="margin: 0.85rem auto 0 auto; border-top: 1.4pt solid #111111; border-bottom: 0.5pt solid #111111; height: 3px;"></div>
+        </header>
+
+        <p style="font-size: 9.5pt; color: #333333; margin: 0 0 0.75rem 0; text-align: justify;">
+          <strong>Summary:</strong> This curated timetable contains <strong>${selectedEvents.length}</strong> selected orientation ${selectedEvents.length === 1 ? "session" : "sessions"} (${includeStruck ? "including struck-off items" : "active selections only"}). Use the left-hand checkboxes to track attendance on paper.
+        </p>
+
+        ${sectionsHtml}
+
+        <footer style="margin-top: 1.75rem; padding-top: 0.5rem; border-top: 0.6pt solid #555555; display: flex; justify-content: space-between; font-size: 8.5pt; color: #444444;">
+          <span>UNSW O-Week Itinerary (8&ndash;12 February)</span>
+          <span>Typeset in Computer Modern &bull; Booktabs Layout</span>
+        </footer>
+      `;
+    }
+
+    // Generate and download a valid, compilable .tex source file
+    function downloadTexSource() {
+      const includeStruck = document.getElementById("latex-include-struck").checked;
+      const selectedEvents = getLatexSelectedEvents(includeStruck);
+
+      let texLines = [
+        "% !TEX program = xelatex",
+        "\\documentclass[10pt,a4paper]{article}",
+        "\\usepackage[margin=16mm]{geometry}",
+        "\\usepackage{booktabs}",
+        "\\usepackage{longtable}",
+        "\\usepackage{amssymb}",
+        "\\usepackage[normalem]{ulem}",
+        "\\usepackage{fontspec}",
+        "\\setmainfont{Latin Modern Roman}",
+        "\\setlength{\\parindent}{0pt}",
+        "",
+        "\\title{\\textbf{UNSW O-Week Personal Schedule}}",
+        "\\author{University of New South Wales $\\cdot$ Orientation Week (8--12 February)}",
+        "\\date{\\today}",
+        "",
+        "\\begin{document}",
+        "\\maketitle",
+        "\\vspace{-1.5em}",
+        "\\hrule",
+        "\\vspace{0.8em}",
+        `\\small\\textbf{Summary:} Curated itinerary containing \\textbf{${selectedEvents.length}} selected orientation sessions.\\normalsize`,
+        ""
+      ];
+
+      ORDERED_DAYS.forEach(dayObj => {
+        const dayEvents = selectedEvents.filter(ev => ev.date === dayObj.key);
+        if (dayEvents.length === 0) return;
+
+        texLines.push(`\\section*{${escapeLaTeX(dayObj.key)} (${dayEvents.length} sessions)}`);
+        texLines.push("\\begin{longtable}{@{} c p{3.8cm} p{6.8cm} p{4.6cm} @{}}");
+        texLines.push("\\toprule");
+        texLines.push("\\textbf{\\checkmark} & \\textbf{Time} & \\textbf{Session / Event} & \\textbf{Location} \\\\");
+        texLines.push("\\midrule");
+        texLines.push("\\endhead");
+        texLines.push("\\bottomrule");
+        texLines.push("\\endfoot");
+
+        dayEvents.forEach(ev => {
+          const isStruck = state.struckIds.has(ev.id);
+          const box = isStruck ? "$\\boxtimes$" : "$\\square$";
+          const timeTex = `\\texttt{\\small ${escapeLaTeX(ev.time)}}`;
+          const eventTex = isStruck
+            ? `\\sout{${escapeLaTeX(ev.event)}}`
+            : `\\textbf{${escapeLaTeX(ev.event)}}`;
+          const locTex = isStruck
+            ? `\\sout{${escapeLaTeX(ev.location)}}`
+            : escapeLaTeX(ev.location);
+
+          texLines.push(`${box} & ${timeTex} & ${eventTex} & ${locTex} \\\\`);
+        });
+
+        texLines.push("\\end{longtable}");
+        texLines.push("");
+      });
+
+      texLines.push("\\end{document}");
+
+      const blob = new Blob([texLines.join("\n")], { type: "application/x-tex;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "unsw_oweek_schedule.tex";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast(`Downloaded .tex source (${selectedEvents.length} events)`, "↓");
+    }
+
+    // Event Listeners Setup
+    document.addEventListener("DOMContentLoaded", () => {
+      loadState();
+
+      const searchInput = document.getElementById("search-input");
+      const clearSearchBtn = document.getElementById("clear-search-btn");
+      const hideStruckCheckbox = document.getElementById("hide-struck-checkbox");
+      const restoreAllBtn = document.getElementById("restore-all-btn");
+      const exportJsonBtn = document.getElementById("export-json-btn");
+      const emptyResetBtn = document.getElementById("empty-reset-btn");
+      const scheduleContainer = document.getElementById("schedule-container");
+      const dayTabs = document.querySelectorAll(".day-tab");
+
+      // LaTeX Modal Elements
+      const openLatexModalBtn = document.getElementById("open-latex-modal-btn");
+      const closeLatexModalBtn = document.getElementById("close-latex-modal-btn");
+      const latexModal = document.getElementById("latex-modal");
+      const latexModalBackdrop = document.getElementById("latex-modal-backdrop");
+      const latexIncludeStruck = document.getElementById("latex-include-struck");
+      const downloadTexBtn = document.getElementById("download-tex-btn");
+      const printLatexBtn = document.getElementById("print-latex-btn");
+
+      // Sync checkbox with loaded state
+      hideStruckCheckbox.checked = state.hideStruck;
+
+      // Search input handler
+      searchInput.addEventListener("input", (e) => {
+        state.searchQuery = e.target.value;
+        clearSearchBtn.classList.toggle("hidden", !state.searchQuery);
+        render();
+      });
+
+      clearSearchBtn.addEventListener("click", () => {
+        state.searchQuery = "";
+        searchInput.value = "";
+        clearSearchBtn.classList.add("hidden");
+        render();
+      });
+
+      // Hide struck-off toggle handler
+      hideStruckCheckbox.addEventListener("change", (e) => {
+        state.hideStruck = e.target.checked;
+        saveState();
+        render();
+      });
+
+      // Day tab filtering
+      dayTabs.forEach(tab => {
+        tab.addEventListener("click", () => {
+          state.selectedDay = tab.getAttribute("data-day");
+          dayTabs.forEach(t => {
+            const isActive = t === tab;
+            t.className = isActive
+              ? "day-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap cursor-pointer bg-amber-400 text-stone-950 shadow-2xs"
+              : "day-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap cursor-pointer text-stone-600 hover:bg-stone-100";
+          });
+          render();
+        });
+      });
+
+      // Table row action delegation (Strike & Delete)
+      scheduleContainer.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-action]");
+        if (!btn) return;
+        const action = btn.getAttribute("data-action");
+        const id = Number(btn.getAttribute("data-id"));
+        const rowEl = btn.closest("tr");
+
+        if (action === "strike") {
+          toggleStrike(id);
+        } else if (action === "delete") {
+          deleteEvent(id, rowEl);
+        }
+      });
+
+      // Restore All button
+      restoreAllBtn.addEventListener("click", () => {
+        state.struckIds.clear();
+        state.deletedIds.clear();
+        state.hideStruck = false;
+        hideStruckCheckbox.checked = false;
+        saveState();
+        render();
+        showToast("All 108 events restored", "↺");
+      });
+
+      // Empty state reset button
+      emptyResetBtn.addEventListener("click", () => {
+        state.struckIds.clear();
+        state.deletedIds.clear();
+        state.searchQuery = "";
+        state.hideStruck = false;
+        state.selectedDay = "ALL";
+        searchInput.value = "";
+        clearSearchBtn.classList.add("hidden");
+        hideStruckCheckbox.checked = false;
+        dayTabs.forEach(t => {
+          const isAll = t.getAttribute("data-day") === "ALL";
+          t.className = isAll
+            ? "day-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap cursor-pointer bg-amber-400 text-stone-950 shadow-2xs"
+            : "day-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap cursor-pointer text-stone-600 hover:bg-stone-100";
+        });
+        saveState();
+        render();
+        showToast("Filters and schedule reset", "✓");
+      });
+
+      // Export JSON button
+      exportJsonBtn.addEventListener("click", exportActiveJSON);
+
+      // Open LaTeX Preview Modal
+      openLatexModalBtn.addEventListener("click", () => {
+        latexIncludeStruck.checked = false;
+        renderLatexPreview();
+        latexModal.classList.remove("hidden");
+        document.body.classList.add("overflow-hidden");
+      });
+
+      // Close LaTeX Preview Modal
+      function closeLatexModal() {
+        latexModal.classList.add("hidden");
+        document.body.classList.remove("overflow-hidden");
+      }
+
+      closeLatexModalBtn.addEventListener("click", closeLatexModal);
+      latexModalBackdrop.addEventListener("click", closeLatexModal);
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !latexModal.classList.contains("hidden")) {
+          closeLatexModal();
+        }
+      });
+
+      // Re-render LaTeX sheet when toggling struck-off inclusion
+      latexIncludeStruck.addEventListener("change", renderLatexPreview);
+
+      // Download .tex file button
+      downloadTexBtn.addEventListener("click", downloadTexSource);
+
+      // Print / Save as PDF button
+      printLatexBtn.addEventListener("click", () => {
+        window.print();
+      });
+
+      // Initial render
+      render();
+    });
+  </script>
+</body>
+</html>
