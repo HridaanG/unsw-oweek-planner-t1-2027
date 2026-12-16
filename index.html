@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>UNSW O-Week Schedule Planner v2 (Term 1 2027)</title>
-  <!-- Load Google Fonts: Inter, JetBrains Mono, EB Garamond & Crimson Pro for publication-grade typography -->
+  <title>UNSW O-Week Schedule Planner v4 — Visual Timetable Edition</title>
+  <!-- Google Fonts: Inter, JetBrains Mono, EB Garamond & Crimson Pro -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <!-- Load Tailwind CSS -->
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -31,6 +31,49 @@
     };
   </script>
   <style>
+    /* Custom subtle scrollbars for wide concurrent timetable tracks */
+    .timetable-scroller::-webkit-scrollbar {
+      height: 9px;
+    }
+    .timetable-scroller::-webkit-scrollbar-track {
+      background: #F5F3EE;
+      border-top: 1px solid #E5E2DC;
+    }
+    .timetable-scroller::-webkit-scrollbar-thumb {
+      background: #C7C2B8;
+      border-radius: 9999px;
+      border: 2px solid #F5F3EE;
+    }
+    .timetable-scroller::-webkit-scrollbar-thumb:hover {
+      background: #9E988C;
+    }
+
+    /* Visual Timetable Event Block Transitions & Hover Spotlight */
+    .tt-card {
+      transition: transform 140ms ease, box-shadow 140ms ease, opacity 160ms ease, filter 160ms ease, background-color 160ms ease;
+    }
+    .tt-card:hover {
+      z-index: 25 !important;
+      transform: translateY(-1px);
+      box-shadow: 0 10px 22px -5px rgba(28, 25, 23, 0.16), 0 4px 10px -3px rgba(28, 25, 23, 0.08);
+    }
+    .tt-card.spotlight-dimmed {
+      opacity: 0.28;
+      filter: grayscale(0.45);
+    }
+    .tt-card.spotlight-focus {
+      z-index: 26 !important;
+      box-shadow: 0 0 0 2px #1C1917, 0 10px 24px -4px rgba(28, 25, 23, 0.22);
+    }
+    .tt-card.spotlight-peer-severe {
+      z-index: 24 !important;
+      box-shadow: 0 0 0 2px #DC2626, 0 8px 18px -4px rgba(220, 38, 38, 0.25);
+    }
+    .tt-card.spotlight-peer-partial {
+      z-index: 24 !important;
+      box-shadow: 0 0 0 2px #D97706, 0 8px 18px -4px rgba(217, 119, 6, 0.25);
+    }
+
     /* Publication-grade LaTeX Booktabs & Print Typography */
     .latex-sheet {
       font-family: "EB Garamond", "Crimson Pro", Georgia, "Times New Roman", serif;
@@ -129,6 +172,7 @@
       #app-shell,
       #toast,
       #url-modal,
+      #deleted-modal,
       #latex-modal-backdrop,
       #latex-modal-toolbar {
         display: none !important;
@@ -183,25 +227,26 @@
   </div>
 
   <!-- Main Web Application Shell -->
-  <div id="app-shell" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+  <div id="app-shell" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-9">
 
     <!-- Header Section -->
-    <header class="mb-6 sm:mb-8 flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-borderWarm pb-6">
+    <header class="mb-6 flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-borderWarm pb-5">
       <div>
-        <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-amber-100/80 border border-amber-300/70 text-amber-900 text-xs font-semibold tracking-wide uppercase mb-2.5">
+        <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-amber-100/85 border border-amber-300/75 text-amber-900 text-xs font-semibold tracking-wide uppercase mb-2">
           <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-          Term 1 2027 • 8 – 12 February • Interactive Timetable
+          Term 1 2027 • Monday 8 – Friday 12 February
         </div>
         <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-ink">
-          UNSW O-Week Schedule Planner <span class="text-xs font-mono font-semibold align-middle ml-1.5 px-2 py-0.5 rounded-md bg-stone-900 text-amber-300">v3</span>
+          UNSW O-Week Schedule Planner
+          <span class="text-xs font-mono font-semibold align-middle ml-1.5 px-2 py-0.5 rounded-md bg-stone-900 text-amber-300">v4</span>
         </h1>
-        <p class="text-stone-600 text-sm sm:text-base mt-1">
-          Click any event title to open its official UNSW page, resolve real-time schedule clashes (<span class="font-semibold text-yellow-800">Yellow ≤ 1h</span>, <span class="font-semibold text-red-800">Red &gt; 1h</span>) with <span class="font-semibold text-stone-800">✕</span> or <span class="font-semibold text-stone-800">Delete</span>, and export a publication-grade LaTeX PDF.
+        <p class="text-stone-600 text-sm sm:text-[15px] mt-1">
+          Concurrent sessions sit side-by-side on a proportional <span class="font-semibold text-stone-800">09:00–20:30</span> timetable grid. Hover any block to spotlight overlaps, or click <span class="font-semibold text-stone-800">✕</span> / <span class="font-semibold text-stone-800">🗑</span> to dynamically resolve clashes.
         </p>
       </div>
 
-      <!-- Live Counters & Two-Tier Clash Pill Bar -->
-      <div class="flex flex-wrap items-center gap-2 sm:gap-2.5 bg-white border border-borderWarm rounded-xl px-3.5 py-2.5 shadow-xs self-start lg:self-auto">
+      <!-- Live Counters & Two-Tier Clash Status Pills -->
+      <div class="flex flex-wrap items-center gap-2 bg-white border border-borderWarm rounded-xl px-3.5 py-2.5 shadow-2xs self-start lg:self-auto">
         <div class="flex items-center gap-1.5 pr-2.5 border-r border-borderWarm">
           <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
           <span class="text-xs text-stone-500 font-medium">Active:</span>
@@ -221,7 +266,7 @@
         <button
           id="partial-filter-pill"
           type="button"
-          title="Filter yellow partial overlaps (≤ 1 hr)"
+          title="Filter yellow partial overlaps (1 to 60 mins)"
           class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition cursor-pointer bg-yellow-50 border-yellow-300 text-yellow-900 hover:bg-yellow-100"
         >
           <span class="w-2 h-2 rounded-full bg-yellow-500"></span>
@@ -231,7 +276,7 @@
         <button
           id="severe-filter-pill"
           type="button"
-          title="Filter red major overlaps (> 1 hr)"
+          title="Filter red major overlaps (> 60 mins)"
           class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition cursor-pointer bg-red-50 border-red-300 text-red-900 hover:bg-red-100"
         >
           <span class="w-2 h-2 rounded-full bg-red-600"></span>
@@ -244,89 +289,121 @@
           <span id="count-struck" class="text-sm font-bold font-mono text-amber-700">0</span>
         </div>
 
-        <div class="flex items-center gap-1.5">
+        <button
+          id="open-deleted-modal-btn"
+          type="button"
+          title="View and recover deleted events"
+          class="flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-stone-100 transition cursor-pointer"
+        >
           <span class="w-2 h-2 rounded-full bg-stone-400"></span>
           <span class="text-xs text-stone-500 font-medium">Deleted:</span>
           <span id="count-deleted" class="text-sm font-bold font-mono text-stone-700">0</span>
-        </div>
+        </button>
       </div>
     </header>
 
     <!-- Sticky Control Toolbar -->
     <section aria-label="Schedule Controls" class="sticky top-3 z-30 bg-white/95 backdrop-blur-md border border-borderWarm rounded-2xl p-3.5 sm:p-4 shadow-sm mb-6">
-      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
 
-        <!-- Search Input -->
-        <div class="relative flex-1 min-w-0">
-          <svg class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
-          </svg>
-          <input
-            id="search-input"
-            type="text"
-            placeholder="Search events, faculties, buildings, or clash IDs (e.g. MON-C1)..."
-            class="w-full pl-10 pr-9 py-2 text-sm bg-paper border border-borderWarm rounded-xl text-ink placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-400/60 focus:border-amber-500 transition"
-          />
-          <button
-            id="clear-search-btn"
-            type="button"
-            title="Clear search"
-            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 p-1 rounded-md cursor-pointer"
-          >
-            ✕
-          </button>
+        <!-- Left: View Mode Switcher + Search Input -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 min-w-0">
+          <!-- View Switcher: Timetable Grid vs Compact List Table -->
+          <div class="inline-flex items-center rounded-xl border border-borderWarm bg-paper p-1 shrink-0 self-start sm:self-auto" role="group" aria-label="View Mode">
+            <button
+              type="button"
+              data-view-mode="GRID"
+              class="view-mode-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-900 text-amber-300 shadow-2xs transition cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v8a1 1 0 01-1 1h-4a1 1 0 01-1-1V5z" />
+              </svg>
+              <span>Timetable Grid</span>
+            </button>
+            <button
+              type="button"
+              data-view-mode="LIST"
+              class="view-mode-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-stone-600 hover:text-stone-900 transition cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+              <span>Compact List Table</span>
+            </button>
+          </div>
+
+          <!-- Search Input -->
+          <div class="relative flex-1 min-w-0">
+            <svg class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
+            </svg>
+            <input
+              id="search-input"
+              type="text"
+              placeholder="Search events, venues, faculties, or clash IDs (e.g. TUE-C2)..."
+              class="w-full pl-10 pr-9 py-2 text-sm bg-paper border border-borderWarm rounded-xl text-ink placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-400/60 focus:border-amber-500 transition"
+            />
+            <button
+              id="clear-search-btn"
+              type="button"
+              title="Clear search"
+              class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 p-1 rounded-md cursor-pointer"
+            >
+              ✕
+            </button>
+          </div>
         </div>
 
-        <!-- Utility Toggles & Action Buttons -->
-        <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+        <!-- Right: Utility Toggles & Action Buttons -->
+        <div class="flex flex-wrap items-center gap-2">
           <!-- Hide Struck-Off Toggle -->
-          <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-borderWarm bg-paper hover:bg-stone-100/80 cursor-pointer select-none text-xs sm:text-sm font-medium text-stone-700 transition">
+          <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-borderWarm bg-paper hover:bg-stone-100/80 cursor-pointer select-none text-xs font-medium text-stone-700 transition">
             <input id="hide-struck-checkbox" type="checkbox" class="rounded border-stone-300 text-amber-600 focus:ring-amber-500 w-4 h-4 cursor-pointer" />
-            <span>Hide struck</span>
+            <span>Hide Struck-Off</span>
           </label>
 
-          <!-- Restore Deleted Button -->
+          <!-- Restore Deleted (N) Button -->
           <button
             id="restore-deleted-btn"
             type="button"
-            title="Restore deleted events while keeping strike-offs"
-            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-borderWarm bg-white hover:bg-stone-100 active:scale-[0.99] text-xs sm:text-sm font-medium text-stone-700 transition cursor-pointer"
+            title="Inspect or restore deleted events"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-borderWarm bg-white hover:bg-stone-100 active:scale-[0.99] text-xs font-medium text-stone-700 transition cursor-pointer"
           >
-            <span>Restore Deleted</span>
+            <span>Restore Deleted (<span id="restore-deleted-count" class="font-mono font-bold">0</span>)</span>
           </button>
 
-          <!-- Restore All / Reset Button -->
+          <!-- Reset All Button -->
           <button
             id="restore-all-btn"
             type="button"
             title="Restore all deleted and struck-off events"
-            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-borderWarm bg-white hover:bg-stone-100 active:scale-[0.99] text-xs sm:text-sm font-medium text-stone-700 transition cursor-pointer"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-borderWarm bg-white hover:bg-stone-100 active:scale-[0.99] text-xs font-medium text-stone-700 transition cursor-pointer"
           >
-            <svg class="w-4 h-4 text-stone-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <svg class="w-3.5 h-3.5 text-stone-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
             </svg>
             <span>Reset All</span>
           </button>
 
-          <!-- Export Active JSON Button -->
+          <!-- Export JSON Button -->
           <button
             id="export-json-btn"
             type="button"
-            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-borderWarm bg-white hover:bg-stone-100 active:scale-[0.99] text-stone-800 text-xs sm:text-sm font-medium shadow-2xs transition cursor-pointer"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-borderWarm bg-white hover:bg-stone-100 active:scale-[0.99] text-stone-800 text-xs font-medium shadow-2xs transition cursor-pointer"
           >
-            <svg class="w-4 h-4 text-stone-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <svg class="w-3.5 h-3.5 text-stone-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
             </svg>
-            <span>Export Active JSON</span>
+            <span>Export JSON</span>
           </button>
 
           <!-- Export LaTeX PDF Button -->
           <button
             id="open-latex-modal-btn"
             type="button"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 active:scale-[0.99] text-white text-xs font-semibold shadow-xs transition cursor-pointer"
           >
-            <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <svg class="w-3.5 h-3.5 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
             <span>Export LaTeX PDF</span>
@@ -334,30 +411,30 @@
         </div>
       </div>
 
-      <!-- Day Filter Tabs + Two-Tier Clash Severity Filter Pills & Legend -->
+      <!-- Day Selector Pills & Clash Severity Filter Pills -->
       <div class="mt-3.5 pt-3 border-t border-borderWarm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <nav aria-label="Day Filter Tabs" class="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0">
           <button data-day="ALL" class="day-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap cursor-pointer bg-amber-400 text-stone-950 shadow-2xs">
             All Days
           </button>
           <button data-day="Monday, 8 February" class="day-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap cursor-pointer text-stone-600 hover:bg-stone-100">
-            Mon 8 Feb
+            Mon 8
           </button>
           <button data-day="Tuesday, 9 February" class="day-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap cursor-pointer text-stone-600 hover:bg-stone-100">
-            Tue 9 Feb
+            Tue 9
           </button>
           <button data-day="Wednesday, 10 February" class="day-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap cursor-pointer text-stone-600 hover:bg-stone-100">
-            Wed 10 Feb
+            Wed 10
           </button>
           <button data-day="Thursday, 11 February" class="day-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap cursor-pointer text-stone-600 hover:bg-stone-100">
-            Thu 11 Feb
+            Thu 11
           </button>
           <button data-day="Friday, 12 February" class="day-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap cursor-pointer text-stone-600 hover:bg-stone-100">
-            Fri 12 Feb
+            Fri 12
           </button>
         </nav>
 
-        <!-- Clash Mode Filter Pills + Compact Legend -->
+        <!-- Clash Severity Pills & Visual Legend -->
         <div class="flex flex-wrap items-center gap-2 justify-between lg:justify-end">
           <div class="inline-flex items-center rounded-xl border border-borderWarm bg-paper p-0.5 text-xs">
             <button type="button" data-clash-mode="ALL" class="clash-mode-btn px-2.5 py-1 rounded-lg font-semibold bg-stone-900 text-white transition cursor-pointer">
@@ -367,29 +444,29 @@
               All Clashes
             </button>
             <button type="button" data-clash-mode="PARTIAL" class="clash-mode-btn px-2.5 py-1 rounded-lg font-medium text-yellow-900 hover:bg-yellow-100/80 transition cursor-pointer">
-              Yellow Partial (&le;1h)
+              Yellow Partial &le;1h
             </button>
             <button type="button" data-clash-mode="SEVERE" class="clash-mode-btn px-2.5 py-1 rounded-lg font-medium text-red-900 hover:bg-red-100/80 transition cursor-pointer">
-              Red Major (&gt;1h)
+              Red Major &gt;1h
             </button>
           </div>
 
           <div class="hidden xl:flex items-center gap-2.5 text-[11px] font-medium text-stone-600 pl-2 border-l border-borderWarm">
             <span class="inline-flex items-center gap-1.5">
               <span class="w-2.5 h-2.5 rounded-xs bg-yellow-100 border-l-2 border-yellow-500"></span>
-              Yellow: Partial overlap &le; 1 hr
+              Partial (1–60m)
             </span>
             <span class="text-stone-300">|</span>
             <span class="inline-flex items-center gap-1.5">
               <span class="w-2.5 h-2.5 rounded-xs bg-red-100 border-l-2 border-red-600"></span>
-              Red: Major overlap &gt; 1 hr
+              Major (&gt;60m)
             </span>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Calendar Schedule Container -->
+    <!-- Main Timetable / List Container -->
     <main id="schedule-container" class="space-y-8">
       <!-- Populated dynamically by JS -->
     </main>
@@ -401,7 +478,7 @@
       </div>
       <h3 class="text-base font-semibold text-ink">No matching events in view</h3>
       <p class="text-sm text-stone-500 mt-1 max-w-md mx-auto">
-        Try clearing your search filter, turning off "Clashes only", unchecking "Hide struck", or clicking "Restore All".
+        Try clearing your search filter, resetting the clash severity filter, unchecking "Hide Struck-Off", or restoring deleted events.
       </p>
       <button
         id="empty-reset-btn"
@@ -414,7 +491,7 @@
 
     <!-- Footer -->
     <footer class="mt-12 pt-6 border-t border-borderWarm text-center text-xs text-stone-500">
-      UNSW Term 1 2027 Orientation Week Planner • Strike-offs, deletions, and custom event links are saved automatically in your browser.
+      UNSW Term 1 2027 Orientation Week Planner v4  &amp; Clash Resolver • Saved locally in your browser.
     </footer>
   </div>
 
@@ -426,7 +503,7 @@
         <div>
           <span class="text-xs font-semibold uppercase tracking-wider text-amber-700">Direct Event Hyperlink</span>
           <h3 id="url-modal-title" class="text-base sm:text-lg font-bold text-ink mt-0.5 leading-snug">
-            Edit Event Link
+            Customize Event URL
           </h3>
         </div>
         <button id="close-url-modal-btn" type="button" class="text-stone-400 hover:text-stone-700 p-1 rounded-lg cursor-pointer">✕</button>
@@ -474,20 +551,46 @@
     </div>
   </div>
 
+  <!-- Deleted Events Recovery Modal -->
+  <div id="deleted-modal" role="dialog" aria-modal="true" aria-labelledby="deleted-modal-title" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div id="deleted-modal-backdrop" class="fixed inset-0 bg-stone-950/60 backdrop-blur-xs"></div>
+    <div class="relative z-10 w-full max-w-2xl max-h-[85vh] bg-white border border-borderWarm rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-borderWarm flex items-center justify-between gap-3 bg-paper">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-rose-700">Trash &amp; Recovery</span>
+          <h3 id="deleted-modal-title" class="text-base sm:text-lg font-bold text-ink">
+            Deleted Events (<span id="deleted-modal-count">0</span>)
+          </h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            id="restore-all-deleted-modal-btn"
+            type="button"
+            class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 text-xs font-semibold transition cursor-pointer"
+          >
+            Restore All Deleted
+          </button>
+          <button id="close-deleted-modal-btn" type="button" class="text-stone-400 hover:text-stone-700 p-1.5 rounded-lg cursor-pointer">✕</button>
+        </div>
+      </div>
+
+      <div id="deleted-modal-list" class="p-4 sm:p-5 overflow-y-auto space-y-2.5 flex-1">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
   <!-- Publication-Grade LaTeX Document Preview Modal -->
   <div id="latex-modal" role="dialog" aria-modal="true" aria-labelledby="latex-modal-title" class="hidden fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-5">
-    <!-- Backdrop -->
     <div id="latex-modal-backdrop" class="fixed inset-0 bg-stone-950/70 backdrop-blur-xs transition-opacity"></div>
 
-    <!-- Modal Dialog Container -->
     <div id="latex-modal-dialog" class="relative z-10 w-full max-w-5xl max-h-[94vh] bg-stone-200 border border-stone-300 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
-
       <!-- Modal Toolbar (Hidden on print) -->
       <div id="latex-modal-toolbar" class="bg-stone-900 text-stone-100 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 border-b border-stone-700 shrink-0">
         <div class="flex items-center gap-2.5">
           <span class="px-2 py-0.5 rounded bg-amber-400 text-stone-950 font-mono text-xs font-bold">\LaTeX</span>
           <h2 id="latex-modal-title" class="text-sm sm:text-base font-semibold tracking-tight">
-            Publication Itinerary Preview
+            Orientation Week Timetable Preview
           </h2>
           <span id="latex-event-badge" class="hidden sm:inline-block text-xs font-mono text-stone-300 bg-stone-800 px-2.5 py-0.5 rounded-full border border-stone-700">
             0 events
@@ -495,25 +598,21 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
-          <!-- Show Clash Diagnostic Box Toggle -->
           <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-750 border border-stone-700 text-xs font-medium text-stone-200 cursor-pointer select-none transition">
             <input id="latex-show-clashes" type="checkbox" checked class="rounded border-stone-500 text-amber-400 focus:ring-amber-400 w-3.5 h-3.5 cursor-pointer" />
             <span>Clash diagnostic</span>
           </label>
 
-          <!-- Compact Print Layout Toggle -->
           <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-750 border border-stone-700 text-xs font-medium text-stone-200 cursor-pointer select-none transition">
             <input id="latex-compact-layout" type="checkbox" class="rounded border-stone-500 text-amber-400 focus:ring-amber-400 w-3.5 h-3.5 cursor-pointer" />
             <span>Compact</span>
           </label>
 
-          <!-- Include Struck-Off Events Toggle -->
           <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-750 border border-stone-700 text-xs font-medium text-stone-200 cursor-pointer select-none transition">
             <input id="latex-include-struck" type="checkbox" class="rounded border-stone-500 text-amber-400 focus:ring-amber-400 w-3.5 h-3.5 cursor-pointer" />
             <span>Include struck</span>
           </label>
 
-          <!-- Download .tex Source Button -->
           <button
             id="download-tex-btn"
             type="button"
@@ -525,7 +624,6 @@
             <span>Download .tex</span>
           </button>
 
-          <!-- Print / Save as PDF Button -->
           <button
             id="print-latex-btn"
             type="button"
@@ -537,7 +635,6 @@
             <span>Print / Save as PDF</span>
           </button>
 
-          <!-- Close Modal Button -->
           <button
             id="close-latex-modal-btn"
             type="button"
@@ -571,13 +668,18 @@
     };
 
     function buildDefaultEventUrl(dateStr, eventTitle) {
-    // Complete verbatim dataset of all 109 UNSW Term 1 2027 Orientation Week events
-    // Monday "New Student Welcome" split into Session 1 (10.30am - 12pm) and Session 2 (12.30pm - 2pm)
+      const hash = DAY_SECTION_HASH[dateStr] || "";
+      const cleanTitle = eventTitle.replace(/\s+—\s+Session\s+\d+$/i, "");
+      const encodedTitle = encodeURIComponent(cleanTitle);
+      return hash ? `${UNSW_BASE_URL}#${hash}#:~:text=${encodedTitle}` : UNSW_BASE_URL;
+    }
+
+    // Complete dataset of all 109 UNSW Term 1 2027 Orientation Week events
     const RAW_EVENTS = [
       {"id": 1, "date": "Monday, 8 February", "event": "Welcome to Country Ceremony", "time": "9am - 9.45am", "location": "Eleonora Kopalinsky Lawn"},
       {"id": 2, "date": "Monday, 8 February", "event": "Prepping for Success Fair", "time": "10am - 2pm", "location": "Sir John Clancy Auditorium"},
-      {"id": 3, "date": "Monday, 8 February", "event": "New Student Welcome — Session 1", "time": "10.30am - 12pm", "location": "Sir John Clancy Auditorium & online", "url": "https://www.unsw.edu.au/student/getting-started/orientation/events#dayone#:~:text=New%20Student%20Welcome"},
-      {"id": 4, "date": "Monday, 8 February", "event": "New Student Welcome — Session 2", "time": "12.30pm - 2pm", "location": "Sir John Clancy Auditorium & online", "url": "https://www.unsw.edu.au/student/getting-started/orientation/events#dayone#:~:text=New%20Student%20Welcome"},
+      {"id": 3, "date": "Monday, 8 February", "event": "New Student Welcome — Session 1", "time": "10.30am - 12pm", "location": "Sir John Clancy Auditorium & online"},
+      {"id": 4, "date": "Monday, 8 February", "event": "New Student Welcome — Session 2", "time": "12.30pm - 2pm", "location": "Sir John Clancy Auditorium & online"},
       {"id": 5, "date": "Monday, 8 February", "event": "Coffee and Connect", "time": "10am - 11am", "location": "Michael Crouch Innovation Centre"},
       {"id": 6, "date": "Monday, 8 February", "event": "Enhance your LinkedIn", "time": "10.30am - 11.30am", "location": "Michael Crouch Innovation Centre"},
       {"id": 7, "date": "Monday, 8 February", "event": "Parent & Caregiver Information Session", "time": "11am - 12.45pm", "location": "Patricia O'Shane Building"},
@@ -687,7 +789,7 @@
 
     const EVENTS_DATA = RAW_EVENTS.map(ev => ({
       ...ev,
-      url: ev.url || buildDefaultEventUrl(ev.date, ev.event)
+      url: buildDefaultEventUrl(ev.date, ev.event)
     }));
 
     const ORDERED_DAYS = [
@@ -698,25 +800,32 @@
       { key: "Friday, 12 February", shortDay: "FRI", dayNum: "12", month: "FEB", yearLabel: "Friday, 12 February 2027" }
     ];
 
-    const STORAGE_KEY = "unsw_oweek_planner_v3";
+    // Visual Timetable Geometry Constants
+    const GRID_START_MIN = 9 * 60;      // 09:00 (540)
+    const GRID_END_MIN = 20 * 60 + 30;  // 20:30 (1230)
+    const PX_PER_HOUR = 114;            // 114px per hour (1.9px per minute)
+    const PX_PER_MIN = PX_PER_HOUR / 60;
+    const MIN_CARD_HEIGHT = 54;         // Minimum card height in px so 30-min events remain crisp
+    const SWIMLANE_MIN_WIDTH = 205;     // Minimum width per concurrent column
+
+    const STORAGE_KEY = "unsw_oweek_planner_v4";
 
     // Application State
     let state = {
       struckIds: new Set(),
       deletedIds: new Set(),
-      customUrls: {}, // { [id]: string }
+      customUrls: {},
       selectedDay: "ALL",
       searchQuery: "",
       hideStruck: false,
-      clashFilterMode: "ALL" // "ALL" | "ANY" | "PARTIAL" | "SEVERE"
+      clashFilterMode: "ALL", // "ALL" | "ANY" | "PARTIAL" | "SEVERE"
+      viewMode: "GRID"        // "GRID" | "LIST"
     };
 
     let editingUrlEventId = null;
 
     // =========================================================================
     // 1. TIME PARSING & TWO-TIER CLASH DETECTION ENGINE
-    // =========================================================================
-    // 1. TIME PARSING & REAL-TIME CLASH DETECTION ENGINE
     // =========================================================================
 
     function parseClockToken(token, fallbackMeridiem = null) {
@@ -733,7 +842,6 @@
       return hours * 60 + mins;
     }
 
-    // Parse any event time string into an array of [startMinutes, endMinutes] intervals
     function parseTimeIntervals(timeStr) {
       // Handle Chinese string: "上午11:00至下午12:45"
       if (timeStr.includes("上午") || timeStr.includes("下午")) {
@@ -751,7 +859,6 @@
         }
       }
 
-      // Strip parenthetical notes like "(doors open at 5.45pm)" and session prefixes
       const stripped = timeStr
         .replace(/\([^)]*\)/g, "")
         .replace(/session\s*\d+\s*:\s*/gi, "");
@@ -774,7 +881,6 @@
       return intervals;
     }
 
-    // Format minutes from midnight to readable "10:30am"
     function formatMinutes(totalMins) {
       let h24 = Math.floor(totalMins / 60);
       const mins = totalMins % 60;
@@ -784,6 +890,12 @@
       return mins === 0
         ? `${h12}${meridiem}`
         : `${h12}:${String(mins).padStart(2, "0")}${meridiem}`;
+    }
+
+    function formatMinutes24(totalMins) {
+      const h24 = Math.floor(totalMins / 60);
+      const mins = totalMins % 60;
+      return `${String(h24).padStart(2, "0")}:${String(mins).padStart(2, "0")}`;
     }
 
     function formatOverlapWindow(startMins, endMins) {
@@ -806,10 +918,8 @@
     });
 
     // Compute two-tier real-time clashes across active events (or optionally including struck events)
-    // Tier 1 (partial): 0 < maxOverlapMinutes <= 60 (Yellow highlight)
-    // Tier 2 (severe):  maxOverlapMinutes > 60 (Red highlight)
     function computeClashAnalysis(includeStruck = false) {
-      const eventClashInfo = new Map(); // id -> { clusterId, clusterNumber, severity, maxOverlapMinutes, maxOverlapLabel, conflictsWith }
+      const eventClashInfo = new Map();
       const clustersByDay = new Map();
       let totalClashingEvents = 0;
       let totalPartialEvents = 0;
@@ -824,9 +934,8 @@
           return true;
         });
 
-        // Build adjacency list & pairwise overlap metadata
         const adj = new Map();
-        const pairOverlaps = new Map(); // "minId:maxId" -> { start, end, minutes }
+        const pairOverlaps = new Map();
 
         activeDayEvents.forEach(ev => adj.set(ev.id, new Set()));
 
@@ -858,8 +967,7 @@
             if (totalOverlapMins > 0) {
               adj.get(evA.id).add(evB.id);
               adj.get(evB.id).add(evA.id);
-              const pairKey = `${evA.id}:${evB.id}`;
-              pairOverlaps.set(pairKey, {
+              pairOverlaps.set(`${evA.id}:${evB.id}`, {
                 start: overlapStart,
                 end: overlapEnd,
                 minutes: totalOverlapMins
@@ -868,7 +976,6 @@
           }
         }
 
-        // Find connected components (clash clusters)
         const visited = new Set();
         const dayClusters = [];
 
@@ -928,7 +1035,6 @@
             severity: clusterSeverity
           });
 
-          // Populate per-event two-tier severity metadata
           compIds.forEach(id => {
             totalClashingEvents++;
             const directNeighborIds = Array.from(adj.get(id)).sort((a, b) => a - b);
@@ -947,12 +1053,13 @@
                 time: otherEv.time,
                 overlapMinutes: mins,
                 overlapDuration: formatDurationMinutes(mins),
+                overlapStart: span ? span.start : 0,
+                overlapEnd: span ? span.end : 0,
                 overlap: span ? formatOverlapWindow(span.start, span.end) : "",
                 severity: mins > 60 ? "severe" : "partial"
               };
             });
 
-            // Sort conflicts so longest overlap appears first
             conflictsWith.sort((a, b) => b.overlapMinutes - a.overlapMinutes);
 
             const severity = maxOverlapMinutes > 60 ? "severe" : "partial";
@@ -985,7 +1092,98 @@
     }
 
     // =========================================================================
-    // 2. PERSISTENCE & HELPER UTILITIES
+    // 2. INTERVAL-GRAPH SWIMLANE PACKING ENGINE FOR VISUAL TIMETABLE GRID
+    // =========================================================================
+
+    function packEventsIntoSwimlanes(dayEvents) {
+      // Build layout items with primary [startMin, endMin]
+      const items = dayEvents.map(ev => {
+        const ints = EVENT_INTERVALS_MAP.get(ev.id) || [[9 * 60, 10 * 60]];
+        const startMin = ints[0][0];
+        const endMin = ints[ints.length - 1][1];
+        const durationMin = Math.max(15, endMin - startMin);
+        const topPx = (startMin - GRID_START_MIN) * PX_PER_MIN;
+        const heightPx = Math.max(MIN_CARD_HEIGHT, durationMin * PX_PER_MIN - 3);
+        // Effective visual end time so minimum-height 30-min cards don't visually collide with immediate next slot
+        const visualEndMin = Math.max(endMin, startMin + Math.ceil((heightPx + 3) / PX_PER_MIN));
+
+        return {
+          ev,
+          startMin,
+          endMin,
+          visualEndMin,
+          durationMin,
+          topPx,
+          heightPx,
+          colIndex: 0,
+          totalCols: 1
+        };
+      });
+
+      // Sort by start time ascending, then longer duration first
+      items.sort((a, b) => {
+        if (a.startMin !== b.startMin) return a.startMin - b.startMin;
+        if (b.durationMin !== a.durationMin) return b.durationMin - a.durationMin;
+        return a.ev.id - b.ev.id;
+      });
+
+      // Group into connected overlap clusters using visualEndMin so cards never overlap visually
+      const clusters = [];
+      let currentCluster = [];
+      let clusterMaxEnd = -Infinity;
+
+      items.forEach(item => {
+        if (currentCluster.length === 0) {
+          currentCluster.push(item);
+          clusterMaxEnd = item.visualEndMin;
+        } else if (item.startMin < clusterMaxEnd) {
+          currentCluster.push(item);
+          if (item.visualEndMin > clusterMaxEnd) {
+            clusterMaxEnd = item.visualEndMin;
+          }
+        } else {
+          clusters.push(currentCluster);
+          currentCluster = [item];
+          clusterMaxEnd = item.visualEndMin;
+        }
+      });
+      if (currentCluster.length > 0) clusters.push(currentCluster);
+
+      // Greedy swimlane assignment within each connected cluster
+      let maxConcurrentColsOnDay = 1;
+
+      clusters.forEach(cluster => {
+        const colEndTimes = []; // tracks visualEndMin of last event placed in each column
+        cluster.forEach(item => {
+          let placedCol = -1;
+          for (let c = 0; c < colEndTimes.length; c++) {
+            if (colEndTimes[c] <= item.startMin) {
+              placedCol = c;
+              colEndTimes[c] = item.visualEndMin;
+              break;
+            }
+          }
+          if (placedCol === -1) {
+            placedCol = colEndTimes.length;
+            colEndTimes.push(item.visualEndMin);
+          }
+          item.colIndex = placedCol;
+        });
+
+        const totalCols = colEndTimes.length;
+        if (totalCols > maxConcurrentColsOnDay) {
+          maxConcurrentColsOnDay = totalCols;
+        }
+        cluster.forEach(item => {
+          item.totalCols = totalCols;
+        });
+      });
+
+      return { items, maxConcurrentColsOnDay };
+    }
+
+    // =========================================================================
+    // 3. PERSISTENCE & HELPER UTILITIES
     // =========================================================================
 
     function getEventUrl(ev) {
@@ -1001,6 +1199,7 @@
           if (Array.isArray(parsed.deletedIds)) state.deletedIds = new Set(parsed.deletedIds);
           if (parsed.customUrls && typeof parsed.customUrls === "object") state.customUrls = parsed.customUrls;
           if (typeof parsed.hideStruck === "boolean") state.hideStruck = parsed.hideStruck;
+          if (parsed.viewMode === "GRID" || parsed.viewMode === "LIST") state.viewMode = parsed.viewMode;
         }
       } catch (err) {
         console.warn("Could not read localStorage:", err);
@@ -1013,7 +1212,8 @@
           struckIds: Array.from(state.struckIds),
           deletedIds: Array.from(state.deletedIds),
           customUrls: state.customUrls,
-          hideStruck: state.hideStruck
+          hideStruck: state.hideStruck,
+          viewMode: state.viewMode
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       } catch (err) {
@@ -1047,8 +1247,18 @@
     }
 
     // =========================================================================
-    // 3. MAIN SCHEDULE TABLE RENDERING & INTERACTIONS
+    // 4. UI SYNC & RENDERING (TIMETABLE GRID + COMPACT LIST TABLE)
     // =========================================================================
+
+    function syncViewModeButtons() {
+      document.querySelectorAll(".view-mode-btn").forEach(btn => {
+        const mode = btn.getAttribute("data-view-mode");
+        const active = mode === state.viewMode;
+        btn.className = active
+          ? "view-mode-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone-900 text-amber-300 shadow-2xs transition cursor-pointer"
+          : "view-mode-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-stone-600 hover:text-stone-900 transition cursor-pointer";
+      });
+    }
 
     function syncClashModeButtons() {
       document.querySelectorAll(".clash-mode-btn").forEach(btn => {
@@ -1086,6 +1296,7 @@
       document.getElementById("count-remaining").textContent = remainingCount;
       document.getElementById("count-struck").textContent = struckCount;
       document.getElementById("count-deleted").textContent = deletedCount;
+      document.getElementById("restore-deleted-count").textContent = deletedCount;
 
       const clashPill = document.getElementById("clash-filter-pill");
       const clashDot = document.getElementById("clash-pill-dot");
@@ -1121,33 +1332,399 @@
         ? "flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition cursor-pointer bg-red-600 border-red-700 text-white shadow-2xs"
         : "flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition cursor-pointer bg-red-50 border-red-300 text-red-900 hover:bg-red-100";
 
+      syncViewModeButtons();
       syncClashModeButtons();
     }
 
     function toggleStrike(id) {
       if (state.struckIds.has(id)) {
         state.struckIds.delete(id);
+        showToast("Restored event to active timetable", "↺");
       } else {
         state.struckIds.add(id);
+        showToast("Struck off event & recalculated clashes", "✕");
       }
       saveState();
       render();
     }
 
-    function deleteEvent(id, rowEl) {
-      if (rowEl) {
-        rowEl.style.transition = "opacity 210ms ease, transform 210ms ease, background-color 210ms ease";
-        rowEl.style.opacity = "0";
-        rowEl.style.transform = "translateX(8px)";
-        rowEl.style.backgroundColor = "#FEF2F2";
+    function deleteEvent(id, el) {
+      if (el) {
+        el.style.transition = "opacity 190ms ease, transform 190ms ease";
+        el.style.opacity = "0";
+        el.style.transform = "scale(0.97)";
       }
       setTimeout(() => {
         state.deletedIds.add(id);
         state.struckIds.delete(id);
         saveState();
         render();
-        showToast("Event deleted from view", "🗑");
-      }, 200);
+        showToast("Event deleted from view (recoverable in Restore Deleted)", "🗑");
+      }, 180);
+    }
+
+    // Build Visual Proportional Timetable Grid for a single Day
+    function renderDayTimetableGrid(dayObj, dayEvents, clashData) {
+      const { items, maxConcurrentColsOnDay } = packEventsIntoSwimlanes(dayEvents);
+
+      // Compute dynamic time range for this day (always at least 09:00 to 17:30, up to 20:30 if late events exist)
+      let dayEndMin = 17 * 60 + 30;
+      items.forEach(item => {
+        if (item.visualEndMin > dayEndMin) {
+          dayEndMin = Math.min(GRID_END_MIN, Math.ceil(item.visualEndMin / 30) * 30 + 30);
+        }
+      });
+      dayEndMin = Math.min(GRID_END_MIN, Math.max(17 * 60, dayEndMin));
+
+      const totalGridHeightPx = (dayEndMin - GRID_START_MIN) * PX_PER_MIN;
+      const needsHorizontalScroll = maxConcurrentColsOnDay > 3;
+      const trackMinWidthPx = needsHorizontalScroll
+        ? maxConcurrentColsOnDay * SWIMLANE_MIN_WIDTH
+        : 0;
+
+      // Hour and half-hour gridlines + sticky left time ruler labels
+      let rulerLabelsHtml = "";
+      let gridLinesHtml = "";
+
+      for (let m = GRID_START_MIN; m <= dayEndMin; m += 30) {
+        const yPx = (m - GRID_START_MIN) * PX_PER_MIN;
+        const isHour = m % 60 === 0;
+
+        if (isHour && m < dayEndMin) {
+          rulerLabelsHtml += `
+            <div style="top: ${yPx}px;" class="absolute left-0 right-0 pr-2.5 -translate-y-2 text-right pointer-events-none select-none">
+              <span class="font-mono text-[11px] font-semibold text-stone-600">${formatMinutes24(m)}</span>
+              <span class="block font-mono text-[9.5px] text-stone-400 leading-none">${formatMinutes(m)}</span>
+            </div>
+          `;
+        }
+
+        if (m < dayEndMin) {
+          gridLinesHtml += isHour
+            ? `<div style="top: ${yPx}px;" class="absolute left-0 right-0 border-t border-stone-200/90 pointer-events-none"></div>`
+            : `<div style="top: ${yPx}px;" class="absolute left-0 right-0 border-t border-dashed border-stone-200/55 pointer-events-none"></div>`;
+        }
+      }
+
+      // Render positioned event cards inside swimlanes
+      const cardsHtml = items.map(item => {
+        const { ev, topPx, heightPx, colIndex, totalCols } = item;
+        const isStruck = state.struckIds.has(ev.id);
+        const evClash = !isStruck ? clashData.eventClashInfo.get(ev.id) : null;
+        const isSevere = evClash && evClash.severity === "severe";
+        const isPartial = evClash && evClash.severity === "partial";
+        const eventUrl = getEventUrl(ev);
+        const isCustomUrl = Boolean(state.customUrls[ev.id]);
+
+        const widthPct = 100 / totalCols;
+        const leftPct = colIndex * widthPct;
+
+        let cardBg = "#FFFFFF";
+        let borderStyle = "border: 1px solid #E5E2DC; border-left: 3.5px solid #10B981;";
+        let badgeHtml = `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200/80 font-mono text-[9.5px] font-semibold shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Clear</span>`;
+        let timeColor = "text-stone-600";
+
+        if (isStruck) {
+          cardBg = "#F5F4F0";
+          borderStyle = "border: 1px dashed #D6D3D1; border-left: 3.5px solid #A8A29E;";
+          badgeHtml = `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-stone-200/80 text-stone-600 font-mono text-[9.5px] font-semibold shrink-0">Struck</span>`;
+          timeColor = "text-stone-400 line-through";
+        } else if (isSevere) {
+          cardBg = "#FEF2F2";
+          borderStyle = "border: 1px solid #FECACA; border-left: 4px solid #DC2626;";
+          badgeHtml = `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-red-100 text-red-900 border border-red-300 font-mono text-[9.5px] font-bold shrink-0">&gt;1h Clash (${escapeHTML(evClash.maxOverlapLabel)})</span>`;
+          timeColor = "text-red-900 font-semibold";
+        } else if (isPartial) {
+          cardBg = "#FEFCE8";
+          borderStyle = "border: 1px solid #FEF08A; border-left: 4px solid #EAB308;";
+          badgeHtml = `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-yellow-100 text-yellow-950 border border-yellow-400 font-mono text-[9.5px] font-bold shrink-0">Partial (${escapeHTML(evClash.maxOverlapLabel)})</span>`;
+          timeColor = "text-yellow-950 font-semibold";
+        }
+
+        const isCompactCard = heightPx < 74;
+        const peerIdsAttr = evClash ? evClash.conflictsWith.map(c => c.id).join(",") : "";
+        const peerWindowsAttr = evClash
+          ? JSON.stringify(evClash.conflictsWith.map(c => ({
+              id: c.id,
+              start: c.overlapStart,
+              end: c.overlapEnd,
+              severity: c.severity,
+              label: `${c.overlapDuration} (${c.overlap})`
+            })))
+          : "[]";
+
+        const tooltipLines = evClash
+          ? `${ev.event} (${ev.time})\nConflicts:\n` + evClash.conflictsWith.map(c => `• ${c.event} (${c.time}) — ${c.overlapDuration}`).join("\n")
+          : `${ev.event} (${ev.time}) — ${ev.location}`;
+
+        return `
+          <div
+            data-card-id="${ev.id}"
+            data-day-key="${escapeHTML(dayObj.key)}"
+            data-peer-ids="${peerIdsAttr}"
+            data-peer-windows='${escapeHTML(peerWindowsAttr)}'
+            title="${escapeHTML(tooltipLines)}"
+            style="
+              top: ${topPx + 1}px;
+              height: ${heightPx}px;
+              left: calc(${leftPct}% + 3px);
+              width: calc(${widthPct}% - 6px);
+              background-color: ${cardBg};
+              ${borderStyle}
+            "
+            class="tt-card absolute rounded-xl px-2.5 py-1.5 flex flex-col justify-between overflow-hidden shadow-2xs select-none ${isStruck ? 'opacity-65' : ''}"
+          >
+            <!-- Top Row: Time + Clash Badge + Quick Actions -->
+            <div class="flex items-center justify-between gap-1.5 min-w-0">
+              <div class="flex items-center gap-1.5 min-w-0 overflow-hidden">
+                <span class="font-mono text-[10.5px] leading-none truncate ${timeColor}">${escapeHTML(ev.time)}</span>
+                ${badgeHtml}
+              </div>
+
+              <div class="flex items-center gap-0.5 shrink-0 bg-white/80 backdrop-blur-2xs rounded-md px-0.5 border border-stone-200/70">
+                <button
+                  type="button"
+                  data-action="strike"
+                  data-id="${ev.id}"
+                  title="${isStruck ? 'Undo strike-off' : 'Strike off event (resolves clashes)'}"
+                  class="px-1.5 py-0.5 rounded text-[10px] font-bold transition cursor-pointer ${
+                    isStruck
+                      ? 'bg-amber-200 text-amber-950'
+                      : 'text-stone-600 hover:bg-amber-100 hover:text-amber-950'
+                  }"
+                >✕</button>
+                <button
+                  type="button"
+                  data-action="edit-url"
+                  data-id="${ev.id}"
+                  title="${isCustomUrl ? 'Custom link set — edit URL' : 'Edit event link'}"
+                  class="px-1 py-0.5 rounded text-[10px] leading-none transition cursor-pointer ${
+                    isCustomUrl ? 'text-amber-800 bg-amber-100' : 'text-stone-500 hover:bg-stone-100 hover:text-stone-800'
+                  }"
+                >🔗</button>
+                <button
+                  type="button"
+                  data-action="delete"
+                  data-id="${ev.id}"
+                  title="Delete event completely"
+                  class="px-1 py-0.5 rounded text-[10px] leading-none text-rose-600 hover:bg-rose-600 hover:text-white transition cursor-pointer"
+                >🗑</button>
+              </div>
+            </div>
+
+            <!-- Middle: Direct Hyperlink Event Title -->
+            <div class="my-auto py-0.5 min-w-0">
+              <a
+                href="${escapeHTML(eventUrl)}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="group inline-flex items-baseline gap-1 text-xs sm:text-[13px] font-bold leading-tight text-ink hover:text-amber-800 underline decoration-amber-400/80 underline-offset-2 transition ${isStruck ? 'line-through text-stone-500' : ''} ${isCompactCard ? 'line-clamp-1' : 'line-clamp-2'}"
+              >
+                <span>${escapeHTML(ev.event)}</span>
+                <span class="text-[10px] font-normal text-amber-700 shrink-0">↗</span>
+              </a>
+            </div>
+
+            <!-- Bottom: Venue Pill (shown when card height allows) -->
+            ${!isCompactCard ? `
+              <div class="flex items-center justify-between gap-1 text-[10.5px] text-stone-600 truncate">
+                <span class="truncate font-medium">📍 ${escapeHTML(ev.location)}</span>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join("");
+
+      const scrollHintHtml = needsHorizontalScroll
+        ? `<div class="bg-amber-50/90 border-b border-borderWarm px-4 py-1.5 text-[11px] font-medium text-amber-900 flex items-center justify-between">
+             <span>↔ Peak concurrency: <strong>${maxConcurrentColsOnDay} parallel swimlanes</strong> — scroll horizontally inside the grid to inspect all concurrent tracks.</span>
+             <span class="font-mono text-[10px] text-amber-700">09:00 – ${formatMinutes24(dayEndMin)}</span>
+           </div>`
+        : "";
+
+      return `
+        ${scrollHintHtml}
+        <div class="timetable-scroller overflow-x-auto relative bg-white">
+          <div class="flex relative" style="min-width: ${needsHorizontalScroll ? (trackMinWidthPx + 68) + 'px' : '100%'};">
+            <!-- Sticky Left Time Ruler -->
+            <div class="sticky left-0 z-20 w-[68px] shrink-0 bg-paper/95 backdrop-blur-xs border-r border-borderWarm relative" style="height: ${totalGridHeightPx}px;">
+              ${rulerLabelsHtml}
+            </div>
+
+            <!-- Proportional Swimlane Canvas -->
+            <div class="relative flex-1 bg-white" style="height: ${totalGridHeightPx}px; ${needsHorizontalScroll ? `min-width: ${trackMinWidthPx}px;` : ''}">
+              ${gridLinesHtml}
+              <!-- Translucent Hover Clash Time-Band Overlay Layer -->
+              <div data-overlay-layer="${escapeHTML(dayObj.key)}" class="absolute inset-0 pointer-events-none z-10"></div>
+              <!-- Event Swimlane Cards -->
+              ${cardsHtml}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Build Compact List Table View for a single Day
+    function renderDayListTable(dayObj, dayEvents, clashData) {
+      const rowsHtml = dayEvents.map(ev => {
+        const isStruck = state.struckIds.has(ev.id);
+        const isOnline = ev.location.toLowerCase().includes("online");
+        const evClash = !isStruck ? clashData.eventClashInfo.get(ev.id) : null;
+        const isSevere = evClash && evClash.severity === "severe";
+        const isPartial = evClash && evClash.severity === "partial";
+        const eventUrl = getEventUrl(ev);
+        const isCustomUrl = Boolean(state.customUrls[ev.id]);
+
+        let rowClasses = "bg-white hover:bg-amber-50/40 text-ink";
+        let rowInlineStyle = "";
+        if (isStruck) {
+          rowClasses = "bg-stone-100/85 text-stone-400 opacity-70";
+        } else if (isSevere) {
+          rowClasses = "hover:brightness-[0.98] text-ink";
+          rowInlineStyle = "background-color: #FEF2F2; border-left: 4px solid #DC2626;";
+        } else if (isPartial) {
+          rowClasses = "hover:brightness-[0.98] text-ink";
+          rowInlineStyle = "background-color: #FEFCE8; border-left: 4px solid #EAB308;";
+        }
+
+        const textStrikeClass = isStruck ? "line-through decoration-stone-400 decoration-2" : "";
+
+        let clashBannerHtml = "";
+        if (evClash) {
+          const previewNames = evClash.conflictsWith
+            .slice(0, 2)
+            .map(c => `${c.event} (${c.overlapDuration})`)
+            .join("; ");
+          const extraCount = evClash.conflictsWith.length - 2;
+          const extraSuffix = extraCount > 0 ? ` (+${extraCount} more)` : "";
+
+          if (isSevere) {
+            clashBannerHtml = `
+              <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-red-800">
+                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-red-100 border border-red-300 text-red-900 font-mono text-[10px] font-bold">
+                  &gt;1h Clash (${escapeHTML(evClash.maxOverlapLabel)}) &bull; ${escapeHTML(evClash.clusterId)}
+                </span>
+                <span>Overlaps with <strong class="font-semibold">${escapeHTML(previewNames)}${escapeHTML(extraSuffix)}</strong></span>
+              </div>
+            `;
+          } else {
+            clashBannerHtml = `
+              <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-yellow-900">
+                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-yellow-100 border border-yellow-400 text-yellow-950 font-mono text-[10px] font-bold">
+                  Partial (${escapeHTML(evClash.maxOverlapLabel)}) &bull; ${escapeHTML(evClash.clusterId)}
+                </span>
+                <span>Overlaps with <strong class="font-semibold">${escapeHTML(previewNames)}${escapeHTML(extraSuffix)}</strong></span>
+              </div>
+            `;
+          }
+        }
+
+        const timeTextClass = isStruck
+          ? "text-stone-400 line-through"
+          : isSevere
+            ? "text-red-900 font-semibold"
+            : isPartial
+              ? "text-yellow-950 font-semibold"
+              : "text-stone-700 font-medium";
+
+        return `
+          <tr data-id="${ev.id}" style="${rowInlineStyle}" class="border-b border-borderWarm last:border-b-0 transition-colors duration-150 ${rowClasses}">
+            <td class="py-3 px-4 sm:px-5 align-top font-mono text-xs sm:text-[13px] sm:w-48 ${timeTextClass}">
+              <div class="whitespace-normal leading-snug">${escapeHTML(ev.time)}</div>
+            </td>
+
+            <td class="py-3 px-4 align-top">
+              <div class="flex items-start gap-1.5">
+                <a
+                  href="${escapeHTML(eventUrl)}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="group inline-flex items-baseline gap-1 text-sm sm:text-[15px] font-semibold leading-snug hover:text-amber-800 underline decoration-amber-400/70 decoration-1 underline-offset-2 hover:decoration-amber-700 transition ${textStrikeClass}"
+                >
+                  <span>${escapeHTML(ev.event)}</span>
+                  <span class="text-xs font-normal text-amber-700 opacity-75 group-hover:opacity-100 shrink-0">↗</span>
+                </a>
+                <button
+                  type="button"
+                  data-action="edit-url"
+                  data-id="${ev.id}"
+                  title="${isCustomUrl ? 'Custom link set — click to edit' : 'Customize event hyperlink'}"
+                  class="mt-0.5 p-1 rounded-md text-[11px] leading-none transition cursor-pointer shrink-0 ${
+                    isCustomUrl
+                      ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                      : 'text-stone-400 hover:text-stone-700 hover:bg-stone-100'
+                  }"
+                >🔗</button>
+              </div>
+              ${clashBannerHtml}
+              <div class="mt-1.5 md:hidden">
+                <span class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-md border ${
+                  isStruck
+                    ? 'bg-stone-100 border-stone-200 text-stone-400 line-through'
+                    : isOnline
+                      ? 'bg-sky-50 border-sky-200/80 text-sky-800'
+                      : 'bg-stone-100/90 border-stone-200/80 text-stone-700'
+                }">${escapeHTML(ev.location)}</span>
+              </div>
+            </td>
+
+            <td class="hidden md:table-cell py-3 px-4 align-top w-64">
+              <span class="inline-flex items-center text-xs font-medium px-2.5 py-1 rounded-lg border leading-snug ${
+                isStruck
+                  ? 'bg-stone-100 border-stone-200 text-stone-400 line-through'
+                  : isOnline
+                    ? 'bg-sky-50 border-sky-200/80 text-sky-800'
+                    : 'bg-paper border-borderWarm text-stone-700'
+              }">${escapeHTML(ev.location)}</span>
+            </td>
+
+            <td class="py-2.5 px-4 sm:px-5 align-top text-right whitespace-nowrap w-36 sm:w-44">
+              <div class="inline-flex items-center justify-end gap-1.5">
+                <button
+                  type="button"
+                  data-action="strike"
+                  data-id="${ev.id}"
+                  title="${isStruck ? 'Undo strike-off' : 'Strike off event'}"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer ${
+                    isStruck
+                      ? 'bg-amber-100 border-amber-300 text-amber-900 hover:bg-amber-200'
+                      : 'bg-white border-borderWarm text-stone-600 hover:bg-amber-100/70 hover:border-amber-300 hover:text-amber-950'
+                  }"
+                >✕</button>
+
+                <button
+                  type="button"
+                  data-action="delete"
+                  data-id="${ev.id}"
+                  title="Delete event completely"
+                  class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-rose-200/90 bg-rose-50/60 text-rose-700 hover:bg-rose-600 hover:text-white hover:border-rose-600 transition cursor-pointer"
+                >
+                  <span>🗑</span>
+                  <span>Delete</span>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      return `
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-paper/80 border-b border-borderWarm text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+                <th class="py-2.5 px-4 sm:px-5">Time</th>
+                <th class="py-2.5 px-4">Event &amp; Page Link</th>
+                <th class="hidden md:table-cell py-2.5 px-4">Location</th>
+                <th class="py-2.5 px-4 sm:px-5 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+            </tbody>
+          </table>
+        </div>
+      `;
     }
 
     function render() {
@@ -1200,177 +1777,6 @@
           return c && c.severity === "severe";
         }).length;
 
-        const rowsHtml = dayEvents.map(ev => {
-          const isStruck = state.struckIds.has(ev.id);
-          const isOnline = ev.location.toLowerCase().includes("online");
-          const evClash = !isStruck ? clashData.eventClashInfo.get(ev.id) : null;
-          const isSevere = evClash && evClash.severity === "severe";
-          const isPartial = evClash && evClash.severity === "partial";
-          const eventUrl = getEventUrl(ev);
-          const isCustomUrl = Boolean(state.customUrls[ev.id]);
-
-          let rowClasses = "bg-white hover:bg-amber-50/40 text-ink";
-          let rowInlineStyle = "";
-          if (isStruck) {
-            rowClasses = "bg-stone-100/85 text-stone-400 opacity-70";
-          } else if (isSevere) {
-            rowClasses = "hover:brightness-[0.98] text-ink";
-            rowInlineStyle = "background-color: #FEF2F2; border-left: 4px solid #DC2626;";
-          } else if (isPartial) {
-            rowClasses = "hover:brightness-[0.98] text-ink";
-            rowInlineStyle = "background-color: #FEFCE8; border-left: 4px solid #EAB308;";
-          }
-
-          const textStrikeClass = isStruck ? "line-through decoration-stone-400 decoration-2" : "";
-
-          // Conflict sub-caption & tooltip for two-tier clashing rows
-          let clashBannerHtml = "";
-          if (evClash) {
-            const tooltipLines = evClash.conflictsWith
-              .map(c => `• ${c.event} (${c.time}) — ${c.overlapDuration} (${c.overlapMinutes} mins)`)
-              .join("\n");
-            const tooltipText = `Overlapping sessions (${evClash.clusterId}):\n${tooltipLines}`;
-
-            const previewNames = evClash.conflictsWith
-              .slice(0, 2)
-              .map(c => `${c.event} (${c.overlapDuration})`)
-              .join("; ");
-            const extraCount = evClash.conflictsWith.length - 2;
-            const extraSuffix = extraCount > 0 ? ` (+${extraCount} more)` : "";
-
-            if (isSevere) {
-              clashBannerHtml = `
-                <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-red-800">
-                  <span title="${escapeHTML(tooltipText)}" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-red-100 border border-red-300 text-red-900 font-mono text-[10px] font-bold cursor-help">
-                    &gt;1h Clash &bull; ${escapeHTML(evClash.maxOverlapLabel)} (${escapeHTML(evClash.clusterId)})
-                  </span>
-                  <span class="leading-snug">
-                    Overlaps with <strong class="font-semibold">${escapeHTML(previewNames)}${escapeHTML(extraSuffix)}</strong>
-                  </span>
-                </div>
-              `;
-            } else {
-              clashBannerHtml = `
-                <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-yellow-900">
-                  <span title="${escapeHTML(tooltipText)}" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-yellow-100 border border-yellow-400 text-yellow-950 font-mono text-[10px] font-bold cursor-help">
-                    Partial &bull; ${escapeHTML(evClash.maxOverlapLabel)} (${escapeHTML(evClash.clusterId)})
-                  </span>
-                  <span class="leading-snug">
-                    Overlaps with <strong class="font-semibold">${escapeHTML(previewNames)}${escapeHTML(extraSuffix)}</strong>
-                  </span>
-                </div>
-              `;
-            }
-          }
-
-          const timeTextClass = isStruck
-            ? "text-stone-400 line-through"
-            : isSevere
-              ? "text-red-900 font-semibold"
-              : isPartial
-                ? "text-yellow-950 font-semibold"
-                : "text-stone-700 font-medium";
-
-          return `
-            <tr data-id="${ev.id}" style="${rowInlineStyle}" class="border-b border-borderWarm last:border-b-0 transition-colors duration-150 ${rowClasses}">
-              <!-- Time Column -->
-              <td class="py-3.5 px-4 sm:px-5 align-top font-mono text-xs sm:text-[13px] sm:w-52 ${timeTextClass}">
-                <div class="whitespace-normal leading-snug">${escapeHTML(ev.time)}</div>
-              </td>
-
-              <!-- Event Title Hyperlink & Two-Tier Clash Info Column -->
-              <td class="py-3.5 px-4 align-top">
-                <div class="flex items-start gap-1.5">
-                  <a
-                    href="${escapeHTML(eventUrl)}"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title="Open official UNSW event details (${escapeHTML(eventUrl)})"
-                    class="group inline-flex items-baseline gap-1 text-sm sm:text-[15px] font-semibold leading-snug hover:text-amber-800 underline decoration-amber-400/70 decoration-1 underline-offset-2 hover:decoration-amber-700 transition ${textStrikeClass}"
-                  >
-                    <span>${escapeHTML(ev.event)}</span>
-                    <span class="text-xs font-normal text-amber-700 opacity-75 group-hover:opacity-100 group-hover:translate-x-0.5 transition-transform shrink-0">↗</span>
-                  </a>
-                  <button
-                    type="button"
-                    data-action="edit-url"
-                    data-id="${ev.id}"
-                    title="${isCustomUrl ? 'Custom link set — click to edit' : 'Customize event hyperlink'}"
-                    class="mt-0.5 p-1 rounded-md text-[11px] leading-none transition cursor-pointer shrink-0 ${
-                      isCustomUrl
-                        ? 'bg-amber-100 text-amber-900 border border-amber-300'
-                        : 'text-stone-400 hover:text-stone-700 hover:bg-stone-100'
-                    }"
-                  >
-                    🔗
-                  </button>
-                </div>
-
-                ${clashBannerHtml}
-
-                <!-- Mobile-only Location Pill -->
-                <div class="mt-1.5 md:hidden">
-                  <span class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-md border ${
-                    isStruck
-                      ? 'bg-stone-100 border-stone-200 text-stone-400 line-through'
-                      : isOnline
-                        ? 'bg-sky-50 border-sky-200/80 text-sky-800'
-                        : 'bg-stone-100/90 border-stone-200/80 text-stone-700'
-                  }">
-                    ${escapeHTML(ev.location)}
-                  </span>
-                </div>
-              </td>
-
-              <!-- Desktop Location Column -->
-              <td class="hidden md:table-cell py-3.5 px-4 align-top w-64">
-                <span class="inline-flex items-center text-xs font-medium px-2.5 py-1 rounded-lg border leading-snug ${
-                  isStruck
-                    ? 'bg-stone-100 border-stone-200 text-stone-400 line-through'
-                    : isOnline
-                      ? 'bg-sky-50 border-sky-200/80 text-sky-800'
-                      : 'bg-paper border-borderWarm text-stone-700'
-                }">
-                  ${escapeHTML(ev.location)}
-                </span>
-              </td>
-
-              <!-- Actions Column -->
-              <td class="py-3 px-4 sm:px-5 align-top text-right whitespace-nowrap w-36 sm:w-44">
-                <div class="inline-flex items-center justify-end gap-1.5 sm:gap-2">
-                  <button
-                    type="button"
-                    data-action="strike"
-                    data-id="${ev.id}"
-                    title="${isStruck ? 'Undo strike-off' : 'Strike off event'}"
-                    aria-label="${isStruck ? 'Undo strike-off' : 'Strike off event'}"
-                    class="px-2.5 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer ${
-                      isStruck
-                        ? 'bg-amber-100 border-amber-300 text-amber-900 hover:bg-amber-200'
-                        : 'bg-white border-borderWarm text-stone-600 hover:bg-amber-100/70 hover:border-amber-300 hover:text-amber-950'
-                    }"
-                  >
-                    ✕
-                  </button>
-
-                  <button
-                    type="button"
-                    data-action="delete"
-                    data-id="${ev.id}"
-                    title="Delete event completely"
-                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-rose-200/90 bg-rose-50/60 text-rose-700 hover:bg-rose-600 hover:text-white hover:border-rose-600 transition cursor-pointer"
-                  >
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                    </svg>
-                    <span>Delete</span>
-                  </button>
-                </div>
-              </td>
-            </tr>
-          `;
-        }).join("");
-
         let dayBadges = [];
         if (daySevereCount > 0) {
           dayBadges.push(`<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-900 border border-red-300">Red &gt;1h: ${daySevereCount}</span>`);
@@ -1382,8 +1788,12 @@
           dayBadges.push(`<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">✓ No clashes</span>`);
         }
 
+        const bodyHtml = state.viewMode === "GRID"
+          ? renderDayTimetableGrid(dayObj, dayEvents, clashData)
+          : renderDayListTable(dayObj, dayEvents, clashData);
+
         htmlChunks.push(`
-          <section class="bg-white border border-borderWarm rounded-2xl overflow-hidden shadow-xs">
+          <section data-day-section="${escapeHTML(dayObj.key)}" class="bg-white border border-borderWarm rounded-2xl overflow-hidden shadow-xs">
             <!-- Calendar Day Block Header -->
             <div class="bg-gradient-to-r from-amber-100/80 via-amber-50/70 to-white border-b border-borderWarm px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
               <div class="flex items-center gap-3.5">
@@ -1393,7 +1803,7 @@
                 </div>
                 <div>
                   <h2 class="text-base sm:text-lg font-bold text-ink tracking-tight">${dayObj.yearLabel}</h2>
-                  <p class="text-xs text-stone-500 font-medium">${dayEvents.length} ${dayEvents.length === 1 ? 'event' : 'events'} shown</p>
+                  <p class="text-xs text-stone-500 font-medium">${dayEvents.length} ${dayEvents.length === 1 ? 'session' : 'sessions'} shown</p>
                 </div>
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
@@ -1401,22 +1811,7 @@
               </div>
             </div>
 
-            <!-- Responsive Table Wrapper -->
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse">
-                <thead>
-                  <tr class="bg-paper/80 border-b border-borderWarm text-[11px] font-semibold uppercase tracking-wider text-stone-500">
-                    <th class="py-2.5 px-4 sm:px-5">Time</th>
-                    <th class="py-2.5 px-4">Event &amp; Page Link</th>
-                    <th class="hidden md:table-cell py-2.5 px-4">Location</th>
-                    <th class="py-2.5 px-4 sm:px-5 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${rowsHtml}
-                </tbody>
-              </table>
-            </div>
+            ${bodyHtml}
           </section>
         `);
       });
@@ -1431,7 +1826,77 @@
     }
 
     // =========================================================================
-    // 4. EXPORT ACTIVE JSON & INLINE URL MODAL
+    // 5. INTERACTIVE HOVER CLASH SPOTLIGHT & TIME-BAND OVERLAYS
+    // =========================================================================
+
+    let activeHoveredCardId = null;
+
+    function applyHoverSpotlight(cardEl) {
+      const cardId = Number(cardEl.getAttribute("data-card-id"));
+      if (activeHoveredCardId === cardId) return;
+      activeHoveredCardId = cardId;
+
+      const dayKey = cardEl.getAttribute("data-day-key");
+      const daySection = cardEl.closest("section[data-day-section]");
+      if (!daySection) return;
+
+      let peerWindows = [];
+      try {
+        peerWindows = JSON.parse(cardEl.getAttribute("data-peer-windows") || "[]");
+      } catch (e) {
+        peerWindows = [];
+      }
+
+      const peerMap = new Map();
+      peerWindows.forEach(pw => peerMap.set(pw.id, pw.severity));
+
+      // Highlight hovered card + colliding peers, dim unrelated cards on the same day
+      daySection.querySelectorAll(".tt-card").forEach(c => {
+        const id = Number(c.getAttribute("data-card-id"));
+        c.classList.remove("spotlight-focus", "spotlight-peer-severe", "spotlight-peer-partial", "spotlight-dimmed");
+        if (id === cardId) {
+          c.classList.add("spotlight-focus");
+        } else if (peerMap.has(id)) {
+          c.classList.add(peerMap.get(id) === "severe" ? "spotlight-peer-severe" : "spotlight-peer-partial");
+        } else {
+          c.classList.add("spotlight-dimmed");
+        }
+      });
+
+      // Draw translucent horizontal overlap bands across the grid
+      const overlayLayer = daySection.querySelector(`[data-overlay-layer="${CSS.escape(dayKey)}"]`);
+      if (overlayLayer && peerWindows.length > 0) {
+        overlayLayer.innerHTML = peerWindows.map(pw => {
+          const topPx = (pw.start - GRID_START_MIN) * PX_PER_MIN;
+          const heightPx = Math.max(8, (pw.end - pw.start) * PX_PER_MIN);
+          const isSevere = pw.severity === "severe";
+          const bg = isSevere ? "rgba(220, 38, 38, 0.12)" : "rgba(234, 179, 8, 0.16)";
+          const border = isSevere ? "#DC2626" : "#D97706";
+          const tagBg = isSevere ? "bg-red-600 text-white" : "bg-yellow-400 text-stone-950";
+          return `
+            <div style="top: ${topPx}px; height: ${heightPx}px; background-color: ${bg}; border-top: 1.5px dashed ${border}; border-bottom: 1.5px dashed ${border};" class="absolute left-0 right-0 flex items-start justify-end pr-2 pt-0.5">
+              <span class="px-1.5 py-0.5 rounded font-mono text-[9.5px] font-bold shadow-2xs ${tagBg}">
+                Overlap: ${escapeHTML(pw.label)}
+              </span>
+            </div>
+          `;
+        }).join("");
+      }
+    }
+
+    function clearHoverSpotlight() {
+      if (activeHoveredCardId === null) return;
+      activeHoveredCardId = null;
+      document.querySelectorAll(".tt-card").forEach(c => {
+        c.classList.remove("spotlight-focus", "spotlight-peer-severe", "spotlight-peer-partial", "spotlight-dimmed");
+      });
+      document.querySelectorAll("[data-overlay-layer]").forEach(layer => {
+        layer.innerHTML = "";
+      });
+    }
+
+    // =========================================================================
+    // 6. EXPORT JSON, URL CUSTOMIZER & DELETED EVENTS RECOVERY MODAL
     // =========================================================================
 
     function exportActiveJSON() {
@@ -1458,13 +1923,13 @@
 
       const a = document.createElement("a");
       a.href = url;
-      a.download = "unsw_oweek_2027_schedule.json";
+      a.download = "unsw_oweek_t1_2027_v4.json";
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
 
-      showToast(`Exported ${activeEvents.length} active events to JSON`, "↓");
+      showToast(`Exported ${activeEvents.length} active events to unsw_oweek_t1_2027_v4.json`, "↓");
     }
 
     function openUrlEditor(eventId) {
@@ -1482,8 +1947,50 @@
       document.getElementById("url-modal").classList.add("hidden");
     }
 
+    function renderDeletedModal() {
+      const listEl = document.getElementById("deleted-modal-list");
+      const countEl = document.getElementById("deleted-modal-count");
+      const deletedEvents = EVENTS_DATA.filter(ev => state.deletedIds.has(ev.id));
+      countEl.textContent = deletedEvents.length;
+
+      if (deletedEvents.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-8 text-sm text-stone-500">
+            No deleted events. Clicking <strong>🗑</strong> on any timetable block moves it here for safe recovery.
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = deletedEvents.map(ev => `
+        <div class="flex items-center justify-between gap-3 p-3 rounded-xl border border-borderWarm bg-paper">
+          <div class="min-w-0">
+            <div class="text-[11px] font-mono text-stone-500">${escapeHTML(ev.date)} &bull; ${escapeHTML(ev.time)}</div>
+            <div class="text-sm font-semibold text-ink truncate">${escapeHTML(ev.event)}</div>
+            <div class="text-xs text-stone-500 truncate">${escapeHTML(ev.location)}</div>
+          </div>
+          <button
+            type="button"
+            data-restore-single-id="${ev.id}"
+            class="px-3 py-1.5 rounded-lg bg-white hover:bg-emerald-50 border border-borderWarm hover:border-emerald-300 text-xs font-semibold text-emerald-800 shrink-0 transition cursor-pointer"
+          >
+            ↺ Restore
+          </button>
+        </div>
+      `).join("");
+    }
+
+    function openDeletedModal() {
+      renderDeletedModal();
+      document.getElementById("deleted-modal").classList.remove("hidden");
+    }
+
+    function closeDeletedModal() {
+      document.getElementById("deleted-modal").classList.add("hidden");
+    }
+
     // =========================================================================
-    // 5. PUBLICATION-GRADE LATEX PDF PREVIEW & .TEX GENERATOR
+    // 7. PUBLICATION-GRADE LATEX PDF PREVIEW & .TEX GENERATOR
     // =========================================================================
 
     function getLatexSelectedEvents(includeStruck) {
@@ -1534,7 +2041,6 @@
         year: "numeric"
       });
 
-      // Build Structured Two-Tier Clash Diagnostic Section
       let clashDiagnosticHtml = "";
       if (showClashes) {
         if (clashData.totalClusters > 0) {
@@ -1597,7 +2103,6 @@
         }
       }
 
-      // Build Daily Sections & Booktabs Tables
       let sectionsHtml = "";
       let sectionNumber = 0;
 
@@ -1723,10 +2228,10 @@
         <header style="text-align: center; margin-bottom: 1rem;">
           <div style="border-top: 2pt solid #141210; border-bottom: 0.75pt solid #D97706; height: 4px; margin-bottom: 0.85rem;"></div>
           <div style="font-size: 8.75pt; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #92400E; margin-bottom: 0.3rem;">
-            The University of New South Wales &bull; Term 1 2027 Orientation
+            UNSW Sydney &mdash; Orientation Week Timetable
           </div>
           <h1 style="font-size: 20pt; font-weight: 700; margin: 0 0 0.3rem 0; letter-spacing: -0.01em; color: #141210;">
-            UNSW O-Week Personal Itinerary
+            Term 1 2027 Personal Schedule
           </h1>
           <div style="font-size: 10pt; color: #44403C; margin-bottom: 0.75rem;">
             Monday, 8 February &ndash; Friday, 12 February 2027 &bull; Compiled ${escapeHTML(todayLabel)}
@@ -1749,7 +2254,6 @@
       `;
     }
 
-    // Generate complete, compilable .tex file with booktabs, longtable, xcolor, colortbl & hyperref
     function downloadTexSource() {
       const includeStruck = document.getElementById("latex-include-struck").checked;
       const showClashes = document.getElementById("latex-show-clashes").checked;
@@ -1776,8 +2280,8 @@
         "\\definecolor{diagTint}{HTML}{FAF9F6}",
         "\\setlength{\\parindent}{0pt}",
         "",
-        "\\title{\\textbf{UNSW O-Week Personal Itinerary}}",
-        "\\author{The University of New South Wales $\\cdot$ Term 1 2027 Orientation (8--12 February)}",
+        "\\title{\\textbf{UNSW Sydney --- Orientation Week Timetable}}",
+        "\\author{Term 1 2027 Orientation (Monday 8 -- Friday 12 February 2027)}",
         "\\date{\\today}",
         "",
         "\\begin{document}",
@@ -1871,7 +2375,7 @@
     }
 
     // =========================================================================
-    // 6. EVENT LISTENERS & INITIALIZATION
+    // 8. EVENT LISTENERS & INITIALIZATION
     // =========================================================================
 
     document.addEventListener("DOMContentLoaded", () => {
@@ -1880,11 +2384,13 @@
       const searchInput = document.getElementById("search-input");
       const clearSearchBtn = document.getElementById("clear-search-btn");
       const hideStruckCheckbox = document.getElementById("hide-struck-checkbox");
+      const viewModeBtns = document.querySelectorAll(".view-mode-btn");
       const clashFilterPill = document.getElementById("clash-filter-pill");
       const partialFilterPill = document.getElementById("partial-filter-pill");
       const severeFilterPill = document.getElementById("severe-filter-pill");
       const clashModeBtns = document.querySelectorAll(".clash-mode-btn");
       const restoreDeletedBtn = document.getElementById("restore-deleted-btn");
+      const openDeletedModalBtn = document.getElementById("open-deleted-modal-btn");
       const restoreAllBtn = document.getElementById("restore-all-btn");
       const exportJsonBtn = document.getElementById("export-json-btn");
       const emptyResetBtn = document.getElementById("empty-reset-btn");
@@ -1900,6 +2406,13 @@
       const resetUrlBtn = document.getElementById("reset-url-btn");
       const urlModalInput = document.getElementById("url-modal-input");
 
+      // Deleted Modal Elements
+      const deletedModal = document.getElementById("deleted-modal");
+      const deletedModalBackdrop = document.getElementById("deleted-modal-backdrop");
+      const closeDeletedModalBtn = document.getElementById("close-deleted-modal-btn");
+      const restoreAllDeletedModalBtn = document.getElementById("restore-all-deleted-modal-btn");
+      const deletedModalList = document.getElementById("deleted-modal-list");
+
       // LaTeX Modal Elements
       const openLatexModalBtn = document.getElementById("open-latex-modal-btn");
       const closeLatexModalBtn = document.getElementById("close-latex-modal-btn");
@@ -1912,6 +2425,15 @@
       const printLatexBtn = document.getElementById("print-latex-btn");
 
       hideStruckCheckbox.checked = state.hideStruck;
+
+      // View Mode Switcher (Timetable Grid vs Compact List Table)
+      viewModeBtns.forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.viewMode = btn.getAttribute("data-view-mode");
+          saveState();
+          render();
+        });
+      });
 
       // Search Input
       searchInput.addEventListener("input", (e) => {
@@ -1971,21 +2493,38 @@
         });
       });
 
-      // Table Row Action Delegation (Strike, Delete, Edit URL)
+      // Card & Table Row Action Delegation (Strike, Delete, Edit URL)
       scheduleContainer.addEventListener("click", (e) => {
         const btn = e.target.closest("button[data-action]");
         if (!btn) return;
+        e.stopPropagation();
         const action = btn.getAttribute("data-action");
         const id = Number(btn.getAttribute("data-id"));
-        const rowEl = btn.closest("tr");
+        const targetEl = btn.closest(".tt-card") || btn.closest("tr");
 
         if (action === "strike") {
           toggleStrike(id);
         } else if (action === "delete") {
-          deleteEvent(id, rowEl);
+          deleteEvent(id, targetEl);
         } else if (action === "edit-url") {
           openUrlEditor(id);
         }
+      });
+
+      // Hover Clash Spotlight Delegation for Timetable Grid Cards
+      scheduleContainer.addEventListener("mouseover", (e) => {
+        const cardEl = e.target.closest(".tt-card");
+        if (cardEl) {
+          applyHoverSpotlight(cardEl);
+        }
+      });
+
+      scheduleContainer.addEventListener("mouseout", (e) => {
+        const cardEl = e.target.closest(".tt-card");
+        if (!cardEl) return;
+        const related = e.relatedTarget;
+        if (related && cardEl.contains(related)) return;
+        clearHoverSpotlight();
       });
 
       // URL Modal Handlers
@@ -2011,16 +2550,40 @@
       resetUrlBtn.addEventListener("click", () => {
         if (!editingUrlEventId) return;
         const ev = EVENTS_DATA.find(e => e.id === editingUrlEventId);
-      // Restore Deleted Button (keeps strike-offs intact)
-      restoreDeletedBtn.addEventListener("click", () => {
-        const deletedCount = state.deletedIds.size;
-        state.deletedIds.clear();
+        delete state.customUrls[editingUrlEventId];
+        if (ev) urlModalInput.value = ev.url;
         saveState();
         render();
-        showToast(deletedCount > 0 ? `Restored ${deletedCount} deleted events` : "No deleted events to restore", "↺");
+        showToast("Link reset to default UNSW section", "↺");
       });
 
-      // Restore All / Reset Button
+      // Deleted Events Modal Handlers
+      restoreDeletedBtn.addEventListener("click", openDeletedModal);
+      openDeletedModalBtn.addEventListener("click", openDeletedModal);
+      closeDeletedModalBtn.addEventListener("click", closeDeletedModal);
+      deletedModalBackdrop.addEventListener("click", closeDeletedModal);
+
+      deletedModalList.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-restore-single-id]");
+        if (!btn) return;
+        const id = Number(btn.getAttribute("data-restore-single-id"));
+        state.deletedIds.delete(id);
+        saveState();
+        renderDeletedModal();
+        render();
+        showToast("Event restored to schedule", "↺");
+      });
+
+      restoreAllDeletedModalBtn.addEventListener("click", () => {
+        const count = state.deletedIds.size;
+        state.deletedIds.clear();
+        saveState();
+        renderDeletedModal();
+        render();
+        showToast(count > 0 ? `Restored ${count} deleted events` : "No deleted events to restore", "↺");
+      });
+
+      // Reset All Button
       restoreAllBtn.addEventListener("click", () => {
         state.struckIds.clear();
         state.deletedIds.clear();
@@ -2076,6 +2639,7 @@
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
           if (!urlModal.classList.contains("hidden")) closeUrlEditor();
+          if (!deletedModal.classList.contains("hidden")) closeDeletedModal();
           if (!latexModal.classList.contains("hidden")) closeLatexModal();
         }
       });
